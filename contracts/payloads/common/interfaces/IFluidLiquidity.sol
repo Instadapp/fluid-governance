@@ -144,6 +144,20 @@ interface IFluidLiquidityAdmin {
         address[] calldata borrowTokens_
     ) external;
 
+    function pauseUserSupply(
+        address user_,
+        address[] calldata tokens_,
+        bool pauseSupply_,
+        bool pauseWithdraw_
+    ) external returns (bool[] memory actedSupply_, bool[] memory actedWithdraw_);
+
+    function pauseUserBorrow(
+        address user_,
+        address[] calldata tokens_,
+        bool pauseBorrow_,
+        bool pausePayback_
+    ) external returns (bool[] memory actedBorrow_, bool[] memory actedPayback_);
+
     /// @notice         collects revenue for tokens to configured revenueCollector address.
     /// @param tokens_  array of tokens to collect revenue for
     /// @dev            Note that this can revert if token balance is < revenueAmount (utilization > 100%)

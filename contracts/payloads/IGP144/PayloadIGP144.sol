@@ -25,6 +25,11 @@ contract PayloadIGP144 is PayloadIGPMain {
     address public constant ROLLBACK_CANCEL_USER_MODULE =
         0x4bDC8816F2f56914B66EbF3786D78872D3a73Ab7;
 
+    address public constant OLD_DEXV2_PROXY =
+        0x4E42f9e626FAcDdd97EDFA537AA52C5024448625;
+    address public constant OLD_MONEY_MARKET_PROXY =
+        0xe3B7e3f4da603FC40fD889caBdEe30a4cf15DD34;
+
     address internal constant USDS_ADDRESS =
         0xdC035D45d973E3EC169d2276DDab16f1e407384F;
 
@@ -45,6 +50,8 @@ contract PayloadIGP144 is PayloadIGPMain {
         action4();
 
         action5();
+
+        action6();
     }
 
     function verifyProposal() public view override {}
@@ -105,6 +112,26 @@ contract PayloadIGP144 is PayloadIGPMain {
             value: true
         });
         LIQUIDITY.updateAuths(auths_);
+    }
+
+    function action6() internal isActionSkippable(6) {
+        address[2] memory protocols_ = [OLD_DEXV2_PROXY, OLD_MONEY_MARKET_PROXY];
+
+        address[] memory tokens_ = new address[](5);
+        tokens_[0] = ETH_ADDRESS;
+        tokens_[1] = USDC_ADDRESS;
+        tokens_[2] = USDT_ADDRESS;
+        tokens_[3] = WBTC_ADDRESS;
+        tokens_[4] = cbBTC_ADDRESS;
+
+        for (uint256 p = 0; p < protocols_.length; p++) {
+            for (uint256 t = 0; t < tokens_.length; t++) {
+                setBorrowProtocolLimitsPaused(protocols_[p], tokens_[t]);
+                setSupplyProtocolLimitsPaused(protocols_[p], tokens_[t]);
+            }
+            LIQUIDITY.pauseUserSupply(protocols_[p], tokens_, true, true);
+            LIQUIDITY.pauseUserBorrow(protocols_[p], tokens_, true, true);
+        }
     }
 
     function _cancelRollback(
