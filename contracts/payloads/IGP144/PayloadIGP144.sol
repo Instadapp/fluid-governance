@@ -12,6 +12,22 @@ import {IFluidLiquidityRollback} from "../common/interfaces/IFluidLiquidityRollb
 contract PayloadIGP144 is PayloadIGPMain {
     uint256 public constant PROPOSAL_ID = 144;
 
+    address public constant OLD_ROLLBACK_MODULE =
+        0x463874c5A102ceEa919D63f748a433304D1bd1c0;
+    address public constant OLD_ADMIN_MODULE =
+        0x20ad698963BCc194dd3b5A0b5458ac3c52dE9C56;
+    address public constant OLD_USER_MODULE =
+        0x6a887dad0852b1A8fa5429FB9c7F83a943469F06;
+    address public constant OLD_TOKEN_AUTH =
+        0x3C27B24E9d7f3F5B9B4914A430C34ac8f8B27006;
+    address public constant ROLLBACK_ADMIN_MODULE =
+        0xea78faBC13D603895FE9efe8BB4A4F2c56e5698E;
+    address public constant ROLLBACK_USER_MODULE =
+        0x4bDC8816F2f56914B66EbF3786D78872D3a73Ab7;
+
+    address internal constant USDS_ADDRESS =
+        0xdC035D45d973E3EC169d2276DDab16f1e407384F;
+
     address public constant NEW_ROLLBACK_MODULE = address(0); // TODO: set after deployment
     address public constant NEW_ADMIN_MODULE = address(0); // TODO: set after deployment
     address public constant NEW_USER_MODULE = address(0); // TODO: set after deployment
@@ -43,20 +59,18 @@ contract PayloadIGP144 is PayloadIGPMain {
             address(LIQUIDITY)
         );
 
-        proxy_.removeImplementation(
-            0x463874c5A102ceEa919D63f748a433304D1bd1c0
-        );
+        proxy_.removeImplementation(OLD_ROLLBACK_MODULE);
         proxy_.addImplementation(NEW_ROLLBACK_MODULE, _rollbackSigs());
 
-        _cancelRollback(rollback_, 0xea78faBC13D603895FE9efe8BB4A4F2c56e5698E);
-        _cancelRollback(rollback_, 0x4bDC8816F2f56914B66EbF3786D78872D3a73Ab7);
+        _cancelRollback(rollback_, ROLLBACK_ADMIN_MODULE);
+        _cancelRollback(rollback_, ROLLBACK_USER_MODULE);
 
         rollback_.registerRollbackImplementation(
-            0x20ad698963BCc194dd3b5A0b5458ac3c52dE9C56,
+            OLD_ADMIN_MODULE,
             NEW_ADMIN_MODULE
         );
         rollback_.registerRollbackImplementation(
-            0x6a887dad0852b1A8fa5429FB9c7F83a943469F06,
+            OLD_USER_MODULE,
             NEW_USER_MODULE
         );
     }
@@ -64,12 +78,8 @@ contract PayloadIGP144 is PayloadIGPMain {
     function action2() internal isActionSkippable(2) {
         IInfiniteProxy proxy_ = IInfiniteProxy(address(LIQUIDITY));
 
-        proxy_.removeImplementation(
-            0x20ad698963BCc194dd3b5A0b5458ac3c52dE9C56
-        );
-        proxy_.removeImplementation(
-            0x6a887dad0852b1A8fa5429FB9c7F83a943469F06
-        );
+        proxy_.removeImplementation(OLD_ADMIN_MODULE);
+        proxy_.removeImplementation(OLD_USER_MODULE);
     }
 
     function action3() internal isActionSkippable(3) {
@@ -87,7 +97,7 @@ contract PayloadIGP144 is PayloadIGPMain {
         FluidLiquidityAdminStructs.AddressBool[]
             memory auths_ = new FluidLiquidityAdminStructs.AddressBool[](2);
         auths_[0] = FluidLiquidityAdminStructs.AddressBool({
-            addr: 0x3C27B24E9d7f3F5B9B4914A430C34ac8f8B27006,
+            addr: OLD_TOKEN_AUTH,
             value: false
         });
         auths_[1] = FluidLiquidityAdminStructs.AddressBool({
@@ -182,7 +192,7 @@ contract PayloadIGP144 is PayloadIGPMain {
         configs_[15] = _config(rsETH_ADDRESS, 1000, 0, 10000);
         configs_[16] = _config(mETH_ADDRESS, 1000, 0, 10000);
         configs_[17] = _config(tBTC_ADDRESS, 1000, 0, 10000);
-        configs_[18] = _config(0xdC035D45d973E3EC169d2276DDab16f1e407384F, 1000, 16, 10000);
+        configs_[18] = _config(USDS_ADDRESS, 1000, 16, 10000);
         configs_[19] = _config(USR_ADDRESS, 1000, 16, 10000);
         configs_[20] = _config(deUSD_ADDRESS, 1000, 16, 10000);
         configs_[21] = _config(ezETH_ADDRESS, 1000, 0, 10000);
