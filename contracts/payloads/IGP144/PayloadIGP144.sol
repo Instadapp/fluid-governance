@@ -9,6 +9,8 @@ import {
 import {IInfiniteProxy} from "../common/interfaces/IInfiniteProxy.sol";
 import {IFluidLiquidityRollback} from "../common/interfaces/IFluidLiquidityRollback.sol";
 
+/// @notice IGP144: Upgrade the Liquidity Layer modules to roll out the DEX v1
+///         fix. The DEX v1 smart debt pools are currently paused.
 contract PayloadIGP144 is PayloadIGPMain {
     uint256 public constant PROPOSAL_ID = 144;
 
@@ -96,16 +98,22 @@ contract PayloadIGP144 is PayloadIGPMain {
     function execute() public virtual override {
         super.execute();
 
+        // Action 1: Replace the Liquidity Layer rollback module and register rollbacks for the new Admin and User modules.
         action1();
 
+        // Action 2: Upgrade the Liquidity Layer Admin module.
         action2();
 
+        // Action 3: Upgrade the Liquidity Layer User module.
         action3();
 
+        // Action 4: Update the Liquidity Layer token configs.
         action4();
 
+        // Action 5: Replace the Liquidity Layer token auth.
         action5();
 
+        // Action 6: Restrict and pause the old DexV2 and Money Market proxies at the Liquidity Layer.
         action6();
     }
 
