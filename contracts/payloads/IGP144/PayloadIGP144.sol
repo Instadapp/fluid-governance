@@ -1,0 +1,226 @@
+// SPDX-License-Identifier: Unlicense
+pragma solidity ^0.8.21;
+pragma experimental ABIEncoderV2;
+
+import {PayloadIGPMain} from "../common/main.sol";
+import {
+    AdminModuleStructs as FluidLiquidityAdminStructs
+} from "../common/interfaces/IFluidLiquidity.sol";
+import {IInfiniteProxy} from "../common/interfaces/IInfiniteProxy.sol";
+import {IFluidLiquidityRollback} from "../common/interfaces/IFluidLiquidityRollback.sol";
+
+contract PayloadIGP144 is PayloadIGPMain {
+    uint256 public constant PROPOSAL_ID = 144;
+
+    address public constant NEW_ROLLBACK_MODULE = address(0); // TODO: set after deployment
+    address public constant NEW_ADMIN_MODULE = address(0); // TODO: set after deployment
+    address public constant NEW_USER_MODULE = address(0); // TODO: set after deployment
+    address public constant NEW_TOKEN_AUTH = address(0); // TODO: set after deployment
+
+    function execute() public virtual override {
+        super.execute();
+
+        action1();
+
+        action2();
+
+        action3();
+
+        action4();
+
+        action5();
+    }
+
+    function verifyProposal() public view override {}
+
+    function _PROPOSAL_ID() internal view override returns (uint256) {
+        return PROPOSAL_ID;
+    }
+
+    function action1() internal isActionSkippable(1) {
+        IInfiniteProxy proxy_ = IInfiniteProxy(address(LIQUIDITY));
+        IFluidLiquidityRollback rollback_ = IFluidLiquidityRollback(
+            address(LIQUIDITY)
+        );
+
+        proxy_.removeImplementation(
+            0x463874c5A102ceEa919D63f748a433304D1bd1c0
+        );
+        proxy_.addImplementation(NEW_ROLLBACK_MODULE, _rollbackSigs());
+
+        _cancelRollback(rollback_, 0xea78faBC13D603895FE9efe8BB4A4F2c56e5698E);
+        _cancelRollback(rollback_, 0x4bDC8816F2f56914B66EbF3786D78872D3a73Ab7);
+
+        rollback_.registerRollbackImplementation(
+            0x20ad698963BCc194dd3b5A0b5458ac3c52dE9C56,
+            NEW_ADMIN_MODULE
+        );
+        rollback_.registerRollbackImplementation(
+            0x6a887dad0852b1A8fa5429FB9c7F83a943469F06,
+            NEW_USER_MODULE
+        );
+    }
+
+    function action2() internal isActionSkippable(2) {
+        IInfiniteProxy proxy_ = IInfiniteProxy(address(LIQUIDITY));
+
+        proxy_.removeImplementation(
+            0x20ad698963BCc194dd3b5A0b5458ac3c52dE9C56
+        );
+        proxy_.removeImplementation(
+            0x6a887dad0852b1A8fa5429FB9c7F83a943469F06
+        );
+    }
+
+    function action3() internal isActionSkippable(3) {
+        IInfiniteProxy proxy_ = IInfiniteProxy(address(LIQUIDITY));
+
+        proxy_.addImplementation(NEW_ADMIN_MODULE, _adminSigs());
+        proxy_.addImplementation(NEW_USER_MODULE, _userSigs());
+    }
+
+    function action4() internal isActionSkippable(4) {
+        LIQUIDITY.updateTokenConfigs(_configs());
+    }
+
+    function action5() internal isActionSkippable(5) {
+        FluidLiquidityAdminStructs.AddressBool[]
+            memory auths_ = new FluidLiquidityAdminStructs.AddressBool[](2);
+        auths_[0] = FluidLiquidityAdminStructs.AddressBool({
+            addr: 0x3C27B24E9d7f3F5B9B4914A430C34ac8f8B27006,
+            value: false
+        });
+        auths_[1] = FluidLiquidityAdminStructs.AddressBool({
+            addr: NEW_TOKEN_AUTH,
+            value: true
+        });
+        LIQUIDITY.updateAuths(auths_);
+    }
+
+    function _cancelRollback(
+        IFluidLiquidityRollback rollback_,
+        address implementation_
+    ) internal {
+        if (
+            rollback_.getRollbackForImplementation(implementation_).sigs.length > 0
+        ) {
+            rollback_.cancelRollbackImplementation(implementation_);
+        }
+    }
+
+    function _rollbackSigs()
+        internal
+        pure
+        returns (bytes4[] memory rollbackSigs_)
+    {
+        rollbackSigs_ = new bytes4[](11);
+        rollbackSigs_[0] = 0x3ff8b31d;
+        rollbackSigs_[1] = 0x47e870e6;
+        rollbackSigs_[2] = 0x4cc44703;
+        rollbackSigs_[3] = 0x52d3667c;
+        rollbackSigs_[4] = 0x553fea25;
+        rollbackSigs_[5] = 0x981c829f;
+        rollbackSigs_[6] = 0xb788f3a1;
+        rollbackSigs_[7] = 0xde465d79;
+        rollbackSigs_[8] = 0xe7934bb5;
+        rollbackSigs_[9] = 0xde3500d3;
+        rollbackSigs_[10] = 0x5b14e41a;
+    }
+
+    function _adminSigs() internal pure returns (bytes4[] memory adminSigs_) {
+        adminSigs_ = new bytes4[](21);
+        adminSigs_[0] = 0xeae2c8f1;
+        adminSigs_[1] = 0xe8025d77;
+        adminSigs_[2] = 0xac862bfa;
+        adminSigs_[3] = 0x15a354e2;
+        adminSigs_[4] = 0x84badf18;
+        adminSigs_[5] = 0xfb161750;
+        adminSigs_[6] = 0x0a2e6f3a;
+        adminSigs_[7] = 0x5344919e;
+        adminSigs_[8] = 0x87dfb1f6;
+        adminSigs_[9] = 0x3f66feff;
+        adminSigs_[10] = 0xf4bfa000;
+        adminSigs_[11] = 0xa5eb43ef;
+        adminSigs_[12] = 0x3fad77fc;
+        adminSigs_[13] = 0x9dde5977;
+        adminSigs_[14] = 0x54bb0c1d;
+        adminSigs_[15] = 0x7f7b6002;
+        adminSigs_[16] = 0x01b88f86;
+        adminSigs_[17] = 0xc2da75f0;
+        adminSigs_[18] = 0x02c6bb6a;
+        adminSigs_[19] = 0x8f0c2916;
+        adminSigs_[20] = 0x8f7e6326;
+    }
+
+    function _userSigs() internal pure returns (bytes4[] memory userSigs_) {
+        userSigs_ = new bytes4[](2);
+        userSigs_[0] = 0xad967e15;
+        userSigs_[1] = 0xdacb5419;
+    }
+
+    function _configs()
+        internal
+        pure
+        returns (FluidLiquidityAdminStructs.TokenConfig[] memory configs_)
+    {
+        configs_ = new FluidLiquidityAdminStructs.TokenConfig[](43);
+        configs_[0] = _config(ETH_ADDRESS, 1000, 0, 10000);
+        configs_[1] = _config(wstETH_ADDRESS, 1000, 0, 9500);
+        configs_[2] = _config(USDC_ADDRESS, 1000, 4, 10000);
+        configs_[3] = _config(USDT_ADDRESS, 1000, 4, 10000);
+        configs_[4] = _config(weETH_ADDRESS, 1000, 0, 10000);
+        configs_[5] = _config(sUSDe_ADDRESS, 1000, 16, 10000);
+        configs_[6] = _config(WBTC_ADDRESS, 1000, 0, 10000);
+        configs_[7] = _config(weETHs_ADDRESS, 1000, 0, 10000);
+        configs_[8] = _config(cbBTC_ADDRESS, 1000, 0, 10000);
+        configs_[9] = _config(GHO_ADDRESS, 1000, 16, 10000);
+        configs_[10] = _config(sUSDs_ADDRESS, 1000, 16, 10000);
+        configs_[11] = _config(USDe_ADDRESS, 1000, 16, 10000);
+        configs_[12] = _config(lBTC_ADDRESS, 1000, 0, 10000);
+        configs_[13] = _config(eBTC_ADDRESS, 1000, 0, 10000);
+        configs_[14] = _config(FLUID_ADDRESS, 1000, 0, 10000);
+        configs_[15] = _config(rsETH_ADDRESS, 1000, 0, 10000);
+        configs_[16] = _config(mETH_ADDRESS, 1000, 0, 10000);
+        configs_[17] = _config(tBTC_ADDRESS, 1000, 0, 10000);
+        configs_[18] = _config(0xdC035D45d973E3EC169d2276DDab16f1e407384F, 1000, 16, 10000);
+        configs_[19] = _config(USR_ADDRESS, 1000, 16, 10000);
+        configs_[20] = _config(deUSD_ADDRESS, 1000, 16, 10000);
+        configs_[21] = _config(ezETH_ADDRESS, 1000, 0, 10000);
+        configs_[22] = _config(USD0_ADDRESS, 1000, 16, 10000);
+        configs_[23] = _config(fxUSD_ADDRESS, 1000, 16, 10000);
+        configs_[24] = _config(BOLD_ADDRESS, 1000, 16, 10000);
+        configs_[25] = _config(wstUSR_ADDRESS, 1000, 16, 10000);
+        configs_[26] = _config(RLP_ADDRESS, 1000, 16, 10000);
+        configs_[27] = _config(PAXG_ADDRESS, 1000, 0, 10000);
+        configs_[28] = _config(XAUT_ADDRESS, 1000, 0, 10000);
+        configs_[29] = _config(iUSD_ADDRESS, 1000, 16, 10000);
+        configs_[30] = _config(USDTb_ADDRESS, 1000, 16, 10000);
+        configs_[31] = _config(csUSDL_ADDRESS, 1000, 16, 10000);
+        configs_[32] = _config(syrupUSDC_ADDRESS, 1000, 4, 10000);
+        configs_[33] = _config(syrupUSDT_ADDRESS, 1000, 4, 10000);
+        configs_[34] = _config(JRUSDE_ADDRESS, 1000, 16, 10000);
+        configs_[35] = _config(SRUSDE_ADDRESS, 1000, 16, 10000);
+        configs_[36] = _config(OSETH_ADDRESS, 1000, 0, 10000);
+        configs_[37] = _config(REUSD_ADDRESS, 1000, 16, 10000);
+        configs_[38] = _config(PST_ADDRESS, 1000, 4, 10000);
+        configs_[39] = _config(USDAI_ADDRESS, 1000, 16, 10000);
+        configs_[40] = _config(SUSDAI_ADDRESS, 1000, 16, 10000);
+        configs_[41] = _config(USDAT_ADDRESS, 1000, 4, 10000);
+        configs_[42] = _config(TRUSD_ADDRESS, 1000, 0, 10000);
+    }
+
+    function _config(
+        address token_,
+        uint256 fee_,
+        uint256 threshold_,
+        uint256 maxUtilization_
+    ) internal pure returns (FluidLiquidityAdminStructs.TokenConfig memory) {
+        return
+            FluidLiquidityAdminStructs.TokenConfig({
+                token: token_,
+                fee: fee_,
+                threshold: threshold_,
+                maxUtilization: maxUtilization_
+            });
+    }
+}
