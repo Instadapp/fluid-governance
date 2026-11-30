@@ -33,6 +33,8 @@ contract PayloadIGP144 is PayloadIGPMain {
     address internal constant USDS_ADDRESS =
         0xdC035D45d973E3EC169d2276DDab16f1e407384F;
 
+    uint256 public immutable SETTER_DEADLINE = block.timestamp + 48 hours;
+
     address public newRollbackModule = address(0);
     address public newAdminModule = address(0);
     address public newUserModule = address(0);
@@ -66,24 +68,28 @@ contract PayloadIGP144 is PayloadIGPMain {
     function setNewRollbackModule(address newRollbackModule_) external {
         require(msg.sender == TEAM_MULTISIG, "not-team-multisig");
         require(!newRollbackModuleLocked, "locked");
+        require(block.timestamp <= SETTER_DEADLINE, "expired");
         newRollbackModule = newRollbackModule_;
     }
 
     function setNewAdminModule(address newAdminModule_) external {
         require(msg.sender == TEAM_MULTISIG, "not-team-multisig");
         require(!newAdminModuleLocked, "locked");
+        require(block.timestamp <= SETTER_DEADLINE, "expired");
         newAdminModule = newAdminModule_;
     }
 
     function setNewUserModule(address newUserModule_) external {
         require(msg.sender == TEAM_MULTISIG, "not-team-multisig");
         require(!newUserModuleLocked, "locked");
+        require(block.timestamp <= SETTER_DEADLINE, "expired");
         newUserModule = newUserModule_;
     }
 
     function setNewTokenAuth(address newTokenAuth_) external {
         require(msg.sender == TEAM_MULTISIG, "not-team-multisig");
         require(!newTokenAuthLocked, "locked");
+        require(block.timestamp <= SETTER_DEADLINE, "expired");
         newTokenAuth = newTokenAuth_;
     }
 
