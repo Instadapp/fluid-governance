@@ -20,9 +20,9 @@ contract PayloadIGP144 is PayloadIGPMain {
         0x6a887dad0852b1A8fa5429FB9c7F83a943469F06;
     address public constant OLD_TOKEN_AUTH =
         0x3C27B24E9d7f3F5B9B4914A430C34ac8f8B27006;
-    address public constant ROLLBACK_ADMIN_MODULE =
+    address public constant ROLLBACK_CANCEL_ADMIN_MODULE =
         0xea78faBC13D603895FE9efe8BB4A4F2c56e5698E;
-    address public constant ROLLBACK_USER_MODULE =
+    address public constant ROLLBACK_CANCEL_USER_MODULE =
         0x4bDC8816F2f56914B66EbF3786D78872D3a73Ab7;
 
     address internal constant USDS_ADDRESS =
@@ -62,8 +62,8 @@ contract PayloadIGP144 is PayloadIGPMain {
         proxy_.removeImplementation(OLD_ROLLBACK_MODULE);
         proxy_.addImplementation(NEW_ROLLBACK_MODULE, _rollbackSigs());
 
-        _cancelRollback(rollback_, ROLLBACK_ADMIN_MODULE);
-        _cancelRollback(rollback_, ROLLBACK_USER_MODULE);
+        _cancelRollback(rollback_, ROLLBACK_CANCEL_ADMIN_MODULE);
+        _cancelRollback(rollback_, ROLLBACK_CANCEL_USER_MODULE);
 
         rollback_.registerRollbackImplementation(
             OLD_ADMIN_MODULE,
