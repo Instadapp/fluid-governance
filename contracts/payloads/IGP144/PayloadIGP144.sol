@@ -35,12 +35,16 @@ contract PayloadIGP144 is PayloadIGPMain {
     address internal constant USDS_ADDRESS =
         0xdC035D45d973E3EC169d2276DDab16f1e407384F;
 
-    uint256 public immutable SETTER_DEADLINE = block.timestamp + 48 hours;
+    uint256 public immutable SETTER_DEADLINE = block.timestamp + 24 hours;
 
-    address public newRollbackModule = address(0);
-    address public newAdminModule = address(0);
-    address public newUserModule = address(0);
-    address public newTokenAuth = address(0);
+    address public newRollbackModule =
+        0xf7401a25E05D04c88cAd7cff08BC196e897a8423;
+    address public newAdminModule =
+        0x9a6a7B532041765F83b7421C19430BE5865e5252;
+    address public newUserModule =
+        0xbAbdde2060797e135B79616920cA350AD7c88e94;
+    address public newTokenAuth =
+        0x2120c7a09AA9D0931a865502D04ff2958C4a20a0;
 
     bool public newRollbackModuleLocked;
     bool public newAdminModuleLocked;
@@ -243,8 +247,8 @@ contract PayloadIGP144 is PayloadIGPMain {
         rollbackSigs_[6] = 0xb788f3a1;
         rollbackSigs_[7] = 0xde465d79;
         rollbackSigs_[8] = 0xe7934bb5;
-        rollbackSigs_[9] = 0xde3500d3;
-        rollbackSigs_[10] = 0x5b14e41a;
+        rollbackSigs_[9] = 0x5b14e41a;
+        rollbackSigs_[10] = 0xde3500d3;
     }
 
     function _adminSigs() internal pure returns (bytes4[] memory adminSigs_) {

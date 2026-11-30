@@ -8,14 +8,14 @@ This proposal rolls out the fix for **DEX v1**. The DEX v1 smart debt pools are 
 
 All calls go to the Liquidity Layer proxy [0x52Aa899454998Be5b000Ad077a46Bbe360F4e497](https://etherscan.io/address/0x52Aa899454998Be5b000Ad077a46Bbe360F4e497).
 
-The four new addresses are set on the payload by the Team Multisig. They can be changed only within 48 hours of the payload deployment and can be locked earlier.
+The four new addresses are set on the payload by the Team Multisig. They can be changed only within 24 hours of the payload deployment and can be locked earlier.
 
 | New address | Value |
 | --- | --- |
-| New rollback module | to be set after deployment |
-| New Admin module | to be set after deployment |
-| New User module | to be set after deployment |
-| New token auth | to be set after deployment |
+| New rollback module | [0xf7401a25E05D04c88cAd7cff08BC196e897a8423](https://etherscan.io/address/0xf7401a25E05D04c88cAd7cff08BC196e897a8423) |
+| New Admin module | [0x9a6a7B532041765F83b7421C19430BE5865e5252](https://etherscan.io/address/0x9a6a7B532041765F83b7421C19430BE5865e5252) |
+| New User module | [0xbAbdde2060797e135B79616920cA350AD7c88e94](https://etherscan.io/address/0xbAbdde2060797e135B79616920cA350AD7c88e94) |
+| New token auth | [0x2120c7a09AA9D0931a865502D04ff2958C4a20a0](https://etherscan.io/address/0x2120c7a09AA9D0931a865502D04ff2958C4a20a0) |
 
 ### Action 1: Replace the Rollback Module and Register Rollbacks
 
