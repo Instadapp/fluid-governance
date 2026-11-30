@@ -33,10 +33,59 @@ contract PayloadIGP144 is PayloadIGPMain {
     address internal constant USDS_ADDRESS =
         0xdC035D45d973E3EC169d2276DDab16f1e407384F;
 
-    address public constant NEW_ROLLBACK_MODULE = address(0); // TODO: set after deployment
-    address public constant NEW_ADMIN_MODULE = address(0); // TODO: set after deployment
-    address public constant NEW_USER_MODULE = address(0); // TODO: set after deployment
-    address public constant NEW_TOKEN_AUTH = address(0); // TODO: set after deployment
+    address public newRollbackModule = address(0);
+    address public newAdminModule = address(0);
+    address public newUserModule = address(0);
+    address public newTokenAuth = address(0);
+
+    bool public newRollbackModuleLocked;
+    bool public newAdminModuleLocked;
+    bool public newUserModuleLocked;
+    bool public newTokenAuthLocked;
+
+    function lockNewRollbackModule() external {
+        require(msg.sender == TEAM_MULTISIG, "not-team-multisig");
+        newRollbackModuleLocked = true;
+    }
+
+    function lockNewAdminModule() external {
+        require(msg.sender == TEAM_MULTISIG, "not-team-multisig");
+        newAdminModuleLocked = true;
+    }
+
+    function lockNewUserModule() external {
+        require(msg.sender == TEAM_MULTISIG, "not-team-multisig");
+        newUserModuleLocked = true;
+    }
+
+    function lockNewTokenAuth() external {
+        require(msg.sender == TEAM_MULTISIG, "not-team-multisig");
+        newTokenAuthLocked = true;
+    }
+
+    function setNewRollbackModule(address newRollbackModule_) external {
+        require(msg.sender == TEAM_MULTISIG, "not-team-multisig");
+        require(!newRollbackModuleLocked, "locked");
+        newRollbackModule = newRollbackModule_;
+    }
+
+    function setNewAdminModule(address newAdminModule_) external {
+        require(msg.sender == TEAM_MULTISIG, "not-team-multisig");
+        require(!newAdminModuleLocked, "locked");
+        newAdminModule = newAdminModule_;
+    }
+
+    function setNewUserModule(address newUserModule_) external {
+        require(msg.sender == TEAM_MULTISIG, "not-team-multisig");
+        require(!newUserModuleLocked, "locked");
+        newUserModule = newUserModule_;
+    }
+
+    function setNewTokenAuth(address newTokenAuth_) external {
+        require(msg.sender == TEAM_MULTISIG, "not-team-multisig");
+        require(!newTokenAuthLocked, "locked");
+        newTokenAuth = newTokenAuth_;
+    }
 
     function execute() public virtual override {
         super.execute();
@@ -67,18 +116,18 @@ contract PayloadIGP144 is PayloadIGPMain {
         );
 
         proxy_.removeImplementation(OLD_ROLLBACK_MODULE);
-        proxy_.addImplementation(NEW_ROLLBACK_MODULE, _rollbackSigs());
+        proxy_.addImplementation(_newRollbackModule(), _rollbackSigs());
 
         _cancelRollback(rollback_, ROLLBACK_CANCEL_ADMIN_MODULE);
         _cancelRollback(rollback_, ROLLBACK_CANCEL_USER_MODULE);
 
         rollback_.registerRollbackImplementation(
             OLD_ADMIN_MODULE,
-            NEW_ADMIN_MODULE
+            _newAdminModule()
         );
         rollback_.registerRollbackImplementation(
             OLD_USER_MODULE,
-            NEW_USER_MODULE
+            _newUserModule()
         );
     }
 
@@ -92,8 +141,8 @@ contract PayloadIGP144 is PayloadIGPMain {
     function action3() internal isActionSkippable(3) {
         IInfiniteProxy proxy_ = IInfiniteProxy(address(LIQUIDITY));
 
-        proxy_.addImplementation(NEW_ADMIN_MODULE, _adminSigs());
-        proxy_.addImplementation(NEW_USER_MODULE, _userSigs());
+        proxy_.addImplementation(_newAdminModule(), _adminSigs());
+        proxy_.addImplementation(_newUserModule(), _userSigs());
     }
 
     function action4() internal isActionSkippable(4) {
@@ -108,7 +157,7 @@ contract PayloadIGP144 is PayloadIGPMain {
             value: false
         });
         auths_[1] = FluidLiquidityAdminStructs.AddressBool({
-            addr: NEW_TOKEN_AUTH,
+            addr: _newTokenAuth(),
             value: true
         });
         LIQUIDITY.updateAuths(auths_);
@@ -132,6 +181,26 @@ contract PayloadIGP144 is PayloadIGPMain {
             LIQUIDITY.pauseUserSupply(protocols_[p], tokens_, true, true);
             LIQUIDITY.pauseUserBorrow(protocols_[p], tokens_, true, true);
         }
+    }
+
+    function _newRollbackModule() internal view returns (address newRollbackModule_) {
+        newRollbackModule_ = PayloadIGP144(ADDRESS_THIS).newRollbackModule();
+        require(newRollbackModule_ != address(0), "newRollbackModule-not-set");
+    }
+
+    function _newAdminModule() internal view returns (address newAdminModule_) {
+        newAdminModule_ = PayloadIGP144(ADDRESS_THIS).newAdminModule();
+        require(newAdminModule_ != address(0), "newAdminModule-not-set");
+    }
+
+    function _newUserModule() internal view returns (address newUserModule_) {
+        newUserModule_ = PayloadIGP144(ADDRESS_THIS).newUserModule();
+        require(newUserModule_ != address(0), "newUserModule-not-set");
+    }
+
+    function _newTokenAuth() internal view returns (address newTokenAuth_) {
+        newTokenAuth_ = PayloadIGP144(ADDRESS_THIS).newTokenAuth();
+        require(newTokenAuth_ != address(0), "newTokenAuth-not-set");
     }
 
     function _cancelRollback(
