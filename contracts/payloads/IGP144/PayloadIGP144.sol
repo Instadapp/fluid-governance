@@ -135,13 +135,13 @@ contract PayloadIGP144 is PayloadIGPMain {
         IInfiniteProxy proxy_ = IInfiniteProxy(address(LIQUIDITY));
 
         proxy_.removeImplementation(OLD_ADMIN_MODULE);
-        proxy_.removeImplementation(OLD_USER_MODULE);
+        proxy_.addImplementation(_newAdminModule(), _adminSigs());
     }
 
     function action3() internal isActionSkippable(3) {
         IInfiniteProxy proxy_ = IInfiniteProxy(address(LIQUIDITY));
 
-        proxy_.addImplementation(_newAdminModule(), _adminSigs());
+        proxy_.removeImplementation(OLD_USER_MODULE);
         proxy_.addImplementation(_newUserModule(), _userSigs());
     }
 
