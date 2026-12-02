@@ -62,6 +62,8 @@ contract PayloadIGP145 is PayloadIGPPriceHelpers {
         action3();
 
         action4();
+
+        action5();
     }
 
     function verifyProposal() public view override {}
@@ -278,6 +280,11 @@ contract PayloadIGP145 is PayloadIGPPriceHelpers {
         for (uint256 i = 0; i < borrowDexIds_.length; i++) {
             IFluidDex(getDexAddress(borrowDexIds_[i])).updateMaxBorrowShares(1);
         }
+    }
+
+    function action5() internal isActionSkippable(5) {
+        IFluidDex(getDexAddress(17)).updateCenterPriceLimits(100e27, 0.95e27);
+        IFluidDex(getDexAddress(30)).updateCenterPriceLimits(100e27, 0.95e27);
     }
 
     /**
