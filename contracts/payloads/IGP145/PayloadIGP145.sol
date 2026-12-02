@@ -4,6 +4,7 @@ pragma experimental ABIEncoderV2;
 
 import {PayloadIGPPriceHelpers} from "../common/pricehelpers.sol";
 import {IFluidVault, IFluidVaultT1} from "../common/interfaces/IFluidVault.sol";
+import {IFluidDex} from "../common/interfaces/IFluidDex.sol";
 
 /// @notice IGP145: DexV2 and Money Market launch limits on the Liquidity
 ///         Layer.
@@ -59,6 +60,8 @@ contract PayloadIGP145 is PayloadIGPPriceHelpers {
 
         // Action 3: Make OracleV2 fully live: switch vaults to their OracleV2 oracles.
         action3();
+
+        action4();
     }
 
     function verifyProposal() public view override {}
@@ -258,6 +261,23 @@ contract PayloadIGP145 is PayloadIGPPriceHelpers {
         _updateOracleSmart(178, 405); // T2 sUSDai-USDC / USDC
         _updateOracleSmart(180, 407); // T2 USDai-USDC / USDC
         _updateOracleSmart(181, 408); // T3 reUSD / GHO-USDC
+    }
+
+    function action4() internal isActionSkippable(4) {
+        uint256[44] memory supplyDexIds_ = [
+            uint256(1), 3, 4, 5, 9, 10, 11, 12, 13, 14, 15,
+            16, 17, 18, 19, 20, 21, 22, 23, 24, 26, 27,
+            28, 29, 30, 31, 32, 33, 35, 36, 37, 38, 39,
+            40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50
+        ];
+        for (uint256 i = 0; i < supplyDexIds_.length; i++) {
+            IFluidDex(getDexAddress(supplyDexIds_[i])).updateMaxSupplyShares(1);
+        }
+
+        uint256[9] memory borrowDexIds_ = [uint256(1), 2, 3, 4, 5, 12, 22, 26, 34];
+        for (uint256 i = 0; i < borrowDexIds_.length; i++) {
+            IFluidDex(getDexAddress(borrowDexIds_[i])).updateMaxBorrowShares(1);
+        }
     }
 
     /**
