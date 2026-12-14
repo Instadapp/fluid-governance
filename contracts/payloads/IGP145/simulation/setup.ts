@@ -14,7 +14,7 @@
  * with `updatedAt = block.timestamp`.
  *
  * Actions 7 and 8 configure SOFID protocols that are not deployed yet. The
- * script deploys fSOFID, fSL51 and vaults 183 to 191, skipping whatever
+ * script deploys fSOFID and vaults 183 to 191, skipping whatever
  * already exists on chain.
  */
 
@@ -246,11 +246,9 @@ async function executePreviousProposal(provider: JsonRpcProvider): Promise<void>
 // SOFID protocols configured by actions 7 and 8 are not deployed on mainnet yet,
 // so the simulation deploys them first.
 const LENDING_FACTORY = "0x54B91A0D94cb471F37f949c60F7Fa7935b551D03";
-const SMART_LENDING_FACTORY = "0xe57227C7d5900165344b190fc7aa580bceb53B9B";
 const VAULT_FACTORY = "0x324c5Dc1fC42c7a4D43d92df1eBA58a54d13Bf2d";
 const VAULT_LOGIC_T1 = "0xF4b87B0A2315534A8233724b87f2a8E3197ad649";
 const SOFID = "0x0CB6d03B0aC88A463F67B7Ad99f9f3ec4678092E";
-const SOFID_USDC_DEX_ID = 51;
 const SOFID_VAULTS: [number, string][] = [
   [183, "0xEeeeeEeeeEeEeeEeEeEeeEEEeeeeEeeeeeeeEEeE"], // ETH
   [184, "0x2260FAC5E5542a773Aa44fBCfeDf7C193bc2C599"], // WBTC
@@ -267,9 +265,7 @@ const SOFID_ABI = new ethers.Interface([
   "function getVaultAddress(uint256) view returns (address)",
   "function totalVaults() view returns (uint256)",
   "function computeToken(address,string) view returns (address)",
-  "function getSmartLendingAddress(uint256) view returns (address)",
   "function createToken(address,string,bool)",
-  "function deploy(uint256)",
   "function deployVault(address,bytes)",
   "function vaultT1(address,address)",
 ]);
@@ -287,11 +283,6 @@ async function deploySofidProtocols(provider: JsonRpcProvider): Promise<void> {
   const [fToken] = await view(provider, LENDING_FACTORY, "computeToken", [SOFID, "fToken"]);
   if (!(await hasCode(provider, fToken))) {
     await send(provider, TEAM_MULTISIG, LENDING_FACTORY, SOFID_ABI.encodeFunctionData("createToken", [SOFID, "fToken", false]), "deploy fSOFID");
-  }
-
-  const [smartLending] = await view(provider, SMART_LENDING_FACTORY, "getSmartLendingAddress", [SOFID_USDC_DEX_ID]);
-  if (!(await hasCode(provider, smartLending))) {
-    await send(provider, TEAM_MULTISIG, SMART_LENDING_FACTORY, SOFID_ABI.encodeFunctionData("deploy", [SOFID_USDC_DEX_ID]), "deploy fSL51");
   }
 
   for (const [vaultId, supplyToken] of SOFID_VAULTS) {

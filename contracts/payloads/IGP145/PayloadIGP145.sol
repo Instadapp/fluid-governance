@@ -4,7 +4,7 @@ pragma experimental ABIEncoderV2;
 
 import {PayloadIGPPriceHelpers} from "../common/pricehelpers.sol";
 import {IFluidVault, IFluidVaultT1} from "../common/interfaces/IFluidVault.sol";
-import {IFluidDex, IFluidAdminDex} from "../common/interfaces/IFluidDex.sol";
+import {IFluidDex} from "../common/interfaces/IFluidDex.sol";
 
 /// @notice IGP145: DexV2 and Money Market launch limits on the Liquidity
 ///         Layer.
@@ -30,9 +30,9 @@ import {IFluidDex, IFluidAdminDex} from "../common/interfaces/IFluidDex.sol";
 ///
 ///         Action 5 updates max center price limits on the lBTC DEXs.
 ///
-///         Actions 6 to 8 set dust limits for the SOFID-USDC DEX, fSOFID, the
-///         SOFID-USDC smart lending and the SOFID vaults 183 to 191, and give
-///         the Team Multisig auth on the DEX and the vaults.
+///         Actions 6 to 8 set dust limits for the SOFID-USDC DEX, fSOFID and
+///         the SOFID vaults 183 to 191, and give the Team Multisig auth on the
+///         DEX and the vaults.
 contract PayloadIGP145 is PayloadIGPPriceHelpers {
     uint256 public constant PROPOSAL_ID = 145;
 
@@ -80,7 +80,7 @@ contract PayloadIGP145 is PayloadIGPPriceHelpers {
         // Action 6: SOFID-USDC DEX dust limits and Team Multisig DEX auth.
         action6();
 
-        // Action 7: fSOFID and SOFID-USDC smart lending dust limits.
+        // Action 7: fSOFID dust limits.
         action7();
 
         // Action 8: SOFID vault dust limits and Team Multisig vault auth (vaults 183 to 191).
@@ -317,7 +317,7 @@ contract PayloadIGP145 is PayloadIGPPriceHelpers {
         DEX_FACTORY.setDexAuth(dex_, TEAM_MULTISIG, true);
     }
 
-    /// @notice Action 7: fSOFID and SOFID-USDC smart lending dust limits.
+    /// @notice Action 7: fSOFID dust limits.
     function action7() internal isActionSkippable(7) {
         setSupplyProtocolLimits(
             SupplyProtocolConfig({
@@ -328,15 +328,6 @@ contract PayloadIGP145 is PayloadIGPPriceHelpers {
                 baseWithdrawalLimitInUSD: 5_000
             })
         );
-
-        IFluidAdminDex.UserSupplyConfig[] memory configs_ = new IFluidAdminDex.UserSupplyConfig[](1);
-        configs_[0] = IFluidAdminDex.UserSupplyConfig({
-            user: getSmartLendingAddress(SOFID_USDC_DEX_ID),
-            expandPercent: 50 * 1e2,
-            expandDuration: 1 hours,
-            baseWithdrawalLimit: 2_500 * 1e18 // ~$5k in shares
-        });
-        IFluidDex(getDexAddress(SOFID_USDC_DEX_ID)).updateUserSupplyConfigs(configs_);
     }
 
     /// @notice Action 8: SOFID vault dust limits and Team Multisig vault auth (vaults 183 to 191).

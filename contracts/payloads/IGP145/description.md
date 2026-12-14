@@ -180,9 +180,9 @@ Updates the max center price limits on the lBTC DEXs (DEX 17 and DEX 30).
 
 Sets dust limits for the SOFID-USDC DEX (DEX 51) and gives the Team Multisig DEX auth on it.
 
-### Action 7: fSOFID and SOFID-USDC Smart Lending Dust Limits
+### Action 7: fSOFID Dust Limits
 
-Sets dust limits for fSOFID and the SOFID-USDC smart lending.
+Sets dust limits for fSOFID.
 
 ### Action 8: SOFID Vault Dust Limits
 
