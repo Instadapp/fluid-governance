@@ -2,7 +2,7 @@
 
 ## Summary
 
-This proposal adds the new **dust debt auth** as a global auth on the **VaultFactory**, and removes the Team Multisig auths on the SOFID-USDC DEX and the SOFID vaults given in IGP-145.
+This proposal adds the new **dust debt auth** as a global auth on the **VaultFactory**, and removes the Team Multisig auths on the SOFID-USDC DEX and the SOFID vaults given in IGP-145, and sets launch limits for the SOFID protocols.
 
 ## Code Changes
 
@@ -20,10 +20,14 @@ Removes the Team Multisig DEX auth on the SOFID-USDC DEX (DEX 51).
 
 Removes the Team Multisig vault auth on the SOFID vaults 183 to 191.
 
+### Action 4: Launch Limits for the SOFID Protocols
+
+TODO
+
 ## Description
 
 TODO
 
 ## Conclusion
 
-IGP-146 adds the dust debt auth as a global auth on the VaultFactory and removes the Team Multisig auths on the SOFID-USDC DEX and the SOFID vaults.
+IGP-146 adds the dust debt auth as a global auth on the VaultFactory and removes the Team Multisig auths on the SOFID-USDC DEX and the SOFID vaults, and sets launch limits for the SOFID protocols.

@@ -6,7 +6,8 @@ import {PayloadIGPMain} from "../common/main.sol";
 
 /// @notice IGP146: Add the dust debt auth as a VaultFactory global auth and
 ///         remove the Team Multisig auths on the SOFID-USDC DEX and the SOFID
-///         vaults given in IGP-145.
+///         vaults given in IGP-145, and set launch limits for the SOFID
+///         protocols.
 contract PayloadIGP146 is PayloadIGPMain {
     uint256 public constant PROPOSAL_ID = 146;
 
@@ -26,6 +27,9 @@ contract PayloadIGP146 is PayloadIGPMain {
 
         // Action 3: Remove Team Multisig vault auth on the SOFID vaults (vaults 183 to 191).
         action3();
+
+        // Action 4: Launch limits for the SOFID protocols.
+        action4();
     }
 
     function verifyProposal() public view override {}
@@ -56,6 +60,11 @@ contract PayloadIGP146 is PayloadIGPMain {
         for (uint256 vaultId_ = 183; vaultId_ <= 191; ++vaultId_) {
             VAULT_FACTORY_WRAPPER_OWNER.setVaultAuth(getVaultAddress(vaultId_), TEAM_MULTISIG, false);
         }
+    }
+
+    /// @notice Action 4: Launch limits for the SOFID protocols.
+    function action4() internal isActionSkippable(4) {
+        // TODO
     }
 
     /**
