@@ -254,6 +254,7 @@ const DEX_FACTORY = "0x91716C4EDA1Fb55e84Bf8b4c7085f84285c19085";
 const VAULT_LOGIC_T1 = "0xF4b87B0A2315534A8233724b87f2a8E3197ad649";
 const SOFID = "0x0CB6d03B0aC88A463F67B7Ad99f9f3ec4678092E";
 const USDC = "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48";
+const SOFID_HOLDER = "0xbd02c51150a4ab6ce97b9de2025644594f3e75b8";
 const SOFID_USDC_DEX_ID = 51;
 const SOFID_DEX_SEED = 1_000n * 10n ** 6n;
 const SOFID_VAULTS: [number, string][] = [
@@ -279,6 +280,7 @@ const SOFID_ABI = new ethers.Interface([
   "function deployVault(address,bytes)",
   "function vaultT1(address,address)",
   "function approve(address,uint256)",
+  "function transfer(address,uint256)",
   "function updateUserSupplyConfigs((address,address,uint8,uint256,uint256,uint256)[])",
   "function initialize((bool,uint256,bool,uint256,uint256,uint256,uint256,uint256,uint256,uint256,uint256,uint256,uint256,uint256,uint256,uint256))",
 ]);
@@ -306,8 +308,10 @@ async function initSofidDex(provider: JsonRpcProvider): Promise<string> {
     ]),
     "DEX 51 seed supply limits",
   );
+  // tenderly_setErc20Balance rejects SOFID, so it is transferred from a holder.
+  await send(provider, SOFID_HOLDER, SOFID, SOFID_ABI.encodeFunctionData("transfer", [TIMELOCK, 10n * SOFID_DEX_SEED]), "fund SOFID seed");
+  await provider.send("tenderly_setErc20Balance", [USDC, TIMELOCK, ethers.toBeHex(10n * SOFID_DEX_SEED)]);
   for (const token of [SOFID, USDC]) {
-    await provider.send("tenderly_setErc20Balance", [token, TIMELOCK, ethers.toBeHex(10n * SOFID_DEX_SEED)]);
     await send(provider, TIMELOCK, token, SOFID_ABI.encodeFunctionData("approve", [dex, ethers.MaxUint256]), "approve DEX 51");
   }
   const e27 = 10n ** 27n;
