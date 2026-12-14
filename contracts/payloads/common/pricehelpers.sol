@@ -169,6 +169,9 @@ abstract contract PayloadIGPPriceHelpers is PayloadIGPMain {
         } else if (token == USDAI_ADDRESS) {
             usdPrice = STABLE_USD_PRICE();
             decimals = 18;
+        } else if (token == SOFID_ADDRESS) {
+            usdPrice = STABLE_USD_PRICE();
+            decimals = 6;
 
             // Yield-bearing stables ----------------------------------------
         } else if (token == sUSDe_ADDRESS) {

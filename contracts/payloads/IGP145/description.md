@@ -2,7 +2,7 @@
 
 ## Summary
 
-This proposal sets the public launch limits on the Liquidity Layer for the **DexV2** proxy and the **Money Market** proxy on Ethereum. For **ETH**, **USDC**, **USDT**, **WBTC**, **cbBTC** and **wstETH** on both proxies, it sets a **$5M** base withdrawal limit and a **$5M** base borrow limit, with borrow ceilings of **$30M** (ETH, USDC, USDT, wstETH), **$15M** (WBTC) and **$5M** (cbBTC). Limits expand by **50%** every **6 hours**. On the DexV2 proxy it also sets a **$5M** base withdrawal limit for **FLUID** (supply only). This replaces the $50k private-beta limits set in IGP-141 and adds cbBTC and wstETH. It also transfers the **ETH/FLUID Fluid Dex V1 position** (NFT **#3192**, vault 76) from the Treasury to the Team Multisig, and makes **OracleV2** fully live by switching the remaining **119** vaults to their OracleV2 oracles.
+This proposal sets the public launch limits on the Liquidity Layer for the **DexV2** proxy and the **Money Market** proxy on Ethereum. For **ETH**, **USDC**, **USDT**, **WBTC**, **cbBTC** and **wstETH** on both proxies, it sets a **$5M** base withdrawal limit and a **$5M** base borrow limit, with borrow ceilings of **$30M** (ETH, USDC, USDT, wstETH), **$15M** (WBTC) and **$5M** (cbBTC). Limits expand by **50%** every **6 hours**. On the DexV2 proxy it also sets a **$5M** base withdrawal limit for **FLUID** (supply only). This replaces the $50k private-beta limits set in IGP-141 and adds cbBTC and wstETH. It also transfers the **ETH/FLUID Fluid Dex V1 position** (NFT **#3192**, vault 76) from the Treasury to the Team Multisig, and makes **OracleV2** fully live by switching the remaining **119** vaults to their OracleV2 oracles. It also restricts Dex V1 shares, updates center price limits on the lBTC DEXs and sets dust limits for the SOFID protocols.
 
 ## Code Changes
 
@@ -30,12 +30,12 @@ DexV2 proxy only, supply only (no borrow config), mode with interest, expand 50%
 | --- | --- |
 | FLUID | $5M |
 
-Token amounts are sized at ETH ~$1,650, wstETH ~$2,060, BTC ~$59,000, stablecoins $1 and FLUID ~$1.43 (CoinGecko). At those prices $5M is ~3,030 ETH, ~2,427 wstETH and ~84.7 WBTC / cbBTC; $30M is ~18,182 ETH and ~14,563 wstETH; $15M is ~254.2 WBTC; $5M is ~3.50M FLUID. The token amounts are fixed, so their USD value moves with price until execution.
+Token amounts are sized at ETH ~$1,450, wstETH ~$1,820, BTC ~$47,000, stablecoins $1 and FLUID ~$0.98 (CoinGecko). At those prices $5M is ~3,448 ETH, ~2,747 wstETH and ~106.4 WBTC / cbBTC; $30M is ~20,690 ETH and ~16,484 wstETH; $15M is ~319.1 WBTC; $5M is ~5.10M FLUID. The token amounts are fixed, so their USD value moves with price until execution.
 
 ### Action 2: Transfer the ETH/FLUID Fluid Dex V1 Position to the Team Multisig
 
 - **NFT**: ETH/FLUID Fluid Dex V1 position [#3192](https://etherscan.io/nft/0x324c5Dc1fC42c7a4D43d92df1eBA58a54d13Bf2d/3192)
-- **Position**: ~99.9% of the ETH/FLUID Fluid Dex V1 liquidity (~2.63M FLUID + ~0.89 ETH, ~$3.85M) as collateral, ~0.042 ETH of debt
+- **Position**: ~99.9% of the ETH/FLUID Fluid Dex V1 liquidity (~2.63M FLUID + ~0.89 ETH) as collateral, ~0.042 ETH of debt
 - **Source**: Treasury DSA (`0x28849D2b63fA8D361e5fc15cB8aBB13019884d09`)
 - **Recipient**: Team Multisig (`0x4F6F977aCDD1177DCD81aB83074855EcB9C2D49e`)
 
@@ -168,6 +168,26 @@ Switches every vault that has an OracleV2 oracle registered on the VaultOracleFa
 | 181 | T3 | reUSD / GHO-USDC | `updateOracle(408)` | [0x2FA6575A3C62Ca1546cB6480a272075F5F95dC14](https://etherscan.io/address/0x2FA6575A3C62Ca1546cB6480a272075F5F95dC14) |
 | 182 | T1 | weETH / ETH | `updateOracle(address)` | [0x1D15D001Ea51AdaC16277D75286D338C005eAdBa](https://etherscan.io/address/0x1D15D001Ea51AdaC16277D75286D338C005eAdBa) |
 
+### Action 4: Restrict Max Supply and Borrow Shares on Dex V1s
+
+Restricts max supply shares and max borrow shares on Dex V1s.
+
+### Action 5: Update Max Center Price Limits on the lBTC DEXs
+
+Updates the max center price limits on the lBTC DEXs (DEX 17 and DEX 30).
+
+### Action 6: SOFID-USDC DEX Dust Limits
+
+Sets dust limits for the SOFID-USDC DEX (DEX 51) and gives the Team Multisig DEX auth on it.
+
+### Action 7: fSOFID Dust Limits
+
+Sets dust limits for fSOFID.
+
+### Action 8: SOFID Vault Dust Limits
+
+Sets dust limits for the SOFID vaults 183 to 191 and gives the Team Multisig vault auth on them.
+
 ## Description
 
 The DexV2 and Money Market have run on the Liquidity Layer with $50k limits since IGP-141. This proposal moves them to their launch limits and adds cbBTC and wstETH (plus FLUID supply on the DexV2), so both can open to all users. The base limits are available immediately. Above the base, the borrow limit grows with usage, by up to 50% of current borrows over 6 hours, until it reaches each token's ceiling.
@@ -178,4 +198,4 @@ OracleV2 is already live on 6 Ethereum vaults (IGP-142). Action 3 moves the rema
 
 ## Conclusion
 
-IGP-145 sets $5M base withdrawal and borrow limits for ETH, USDC, USDT, WBTC, cbBTC and wstETH on the DexV2 and Money Market proxies, with borrow ceilings of $30M, $15M and $5M and a 50% / 6h expansion, sets a $5M base withdrawal limit for FLUID on the DexV2 proxy, transfers the ETH/FLUID Fluid Dex V1 position (NFT #3192) from the Treasury to the Team Multisig, and makes OracleV2 fully live by switching 119 vaults to their OracleV2 oracles.
+IGP-145 sets $5M base withdrawal and borrow limits for ETH, USDC, USDT, WBTC, cbBTC and wstETH on the DexV2 and Money Market proxies, with borrow ceilings of $30M, $15M and $5M and a 50% / 6h expansion, sets a $5M base withdrawal limit for FLUID on the DexV2 proxy, transfers the ETH/FLUID Fluid Dex V1 position (NFT #3192) from the Treasury to the Team Multisig, makes OracleV2 fully live by switching 119 vaults to their OracleV2 oracles, restricts Dex V1 shares, updates center price limits on the lBTC DEXs and sets dust limits for the SOFID protocols.

@@ -3,8 +3,7 @@
  *
  * IGP-143 executes before IGP-145, so this script first runs proposal 143
  * through governance (votes, queue, timelock delay, execute) from wherever it
- * is on chain. Once 143 has
- * executed on mainnet, the script is a no-op.
+ * is on chain. Once 143 has executed on mainnet, that step is a no-op.
  *
  * IGP-145 action 3 switches vaults to OracleV2 oracles. On T2/T3/T4 vaults
  * `updateOracle` probes the new oracle's operate and liquidate rates, and the
@@ -13,6 +12,10 @@
  * then. As in IGP142/simulation/setup.ts, the script replaces the Chainlink /
  * RedStone feeds the new oracles read with a mock that returns the live answer
  * with `updatedAt = block.timestamp`.
+ *
+ * Actions 7 and 8 configure SOFID protocols that are not deployed yet. The
+ * script deploys fSOFID and vaults 183 to 191, skipping whatever
+ * already exists on chain.
  */
 
 import { JsonRpcProvider, ethers } from "ethers";
@@ -240,12 +243,70 @@ async function executePreviousProposal(provider: JsonRpcProvider): Promise<void>
   }
 }
 
+// SOFID protocols configured by actions 7 and 8 are not deployed on mainnet yet,
+// so the simulation deploys them first.
+const LENDING_FACTORY = "0x54B91A0D94cb471F37f949c60F7Fa7935b551D03";
+const VAULT_FACTORY = "0x324c5Dc1fC42c7a4D43d92df1eBA58a54d13Bf2d";
+const VAULT_LOGIC_T1 = "0xF4b87B0A2315534A8233724b87f2a8E3197ad649";
+const SOFID = "0x0CB6d03B0aC88A463F67B7Ad99f9f3ec4678092E";
+const SOFID_VAULTS: [number, string][] = [
+  [183, "0xEeeeeEeeeEeEeeEeEeEeeEEEeeeeEeeeeeeeEEeE"], // ETH
+  [184, "0x2260FAC5E5542a773Aa44fBCfeDf7C193bc2C599"], // WBTC
+  [185, "0xcbB7C0000aB88B473b1f5aFd9ef808440eed33Bf"], // cbBTC
+  [186, "0x7f39C581F595B53c5cb19bD0b3f8dA6c935E2Ca0"], // wstETH
+  [187, "0xCd5fE23C85820F7B72D0926FC9b05b43E359b7ee"], // weETH
+  [188, "0x68749665FF8D2d112Fa859AA293F07A622782F38"], // XAUT
+  [189, "0x45804880De22913dAFE09f4980848ECE6EcbAf78"], // PAXG
+  [190, "0x22aE3D9a738471f405169Af055d31c687087d4c7"], // PST
+  [191, "0x0B2b2B2076d95dda7817e785989fE353fe955ef9"], // sUSDai
+];
+
+const SOFID_ABI = new ethers.Interface([
+  "function getVaultAddress(uint256) view returns (address)",
+  "function totalVaults() view returns (uint256)",
+  "function computeToken(address,string) view returns (address)",
+  "function createToken(address,string,bool)",
+  "function deployVault(address,bytes)",
+  "function vaultT1(address,address)",
+]);
+
+async function view(provider: JsonRpcProvider, to: string, fn: string, args: unknown[]): Promise<ethers.Result> {
+  const raw = await provider.send("eth_call", [{ to, data: SOFID_ABI.encodeFunctionData(fn, args) }, "latest"]);
+  return SOFID_ABI.decodeFunctionResult(fn, raw);
+}
+
+async function hasCode(provider: JsonRpcProvider, address: string): Promise<boolean> {
+  return (await provider.getCode(address)) !== "0x";
+}
+
+async function deploySofidProtocols(provider: JsonRpcProvider): Promise<void> {
+  const [fToken] = await view(provider, LENDING_FACTORY, "computeToken", [SOFID, "fToken"]);
+  if (!(await hasCode(provider, fToken))) {
+    await send(provider, TEAM_MULTISIG, LENDING_FACTORY, SOFID_ABI.encodeFunctionData("createToken", [SOFID, "fToken", false]), "deploy fSOFID");
+  }
+
+  for (const [vaultId, supplyToken] of SOFID_VAULTS) {
+    const [vault] = await view(provider, VAULT_FACTORY, "getVaultAddress", [vaultId]);
+    if (await hasCode(provider, vault)) continue;
+    const [total] = await view(provider, VAULT_FACTORY, "totalVaults", []);
+    if (Number(total) !== vaultId - 1) {
+      throw new Error(`vault ${vaultId}: totalVaults is ${total}, expected ${vaultId - 1}`);
+    }
+    const data = SOFID_ABI.encodeFunctionData("deployVault", [
+      VAULT_LOGIC_T1,
+      SOFID_ABI.encodeFunctionData("vaultT1", [supplyToken, SOFID]),
+    ]);
+    await send(provider, TEAM_MULTISIG, VAULT_FACTORY, data, `deploy vault ${vaultId}`);
+  }
+}
+
 export async function preSetup(provider: JsonRpcProvider, _payloadAddress?: string): Promise<void> {
   console.log("[SETUP] Running pre-setup for IGP145...");
   try {
     await mockFeeds(provider);
     await executePreviousProposal(provider);
     console.log(`[SETUP] IGP-${PREVIOUS_PROPOSAL_ID} executed, IGP-145 runs on post-IGP-${PREVIOUS_PROPOSAL_ID} state`);
+    await deploySofidProtocols(provider);
     console.log("[SETUP] Pre-setup completed successfully");
   } catch (error: unknown) {
     const message = error instanceof Error ? error.message : String(error);
