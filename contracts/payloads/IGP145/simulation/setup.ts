@@ -310,7 +310,7 @@ async function initSofidDex(provider: JsonRpcProvider): Promise<string> {
   );
   // tenderly_setErc20Balance rejects SOFID, so it is transferred from a holder.
   await send(provider, SOFID_HOLDER, SOFID, SOFID_ABI.encodeFunctionData("transfer", [TIMELOCK, 10n * SOFID_DEX_SEED]), "fund SOFID seed");
-  await provider.send("tenderly_setErc20Balance", [USDC, TIMELOCK, ethers.toBeHex(10n * SOFID_DEX_SEED)]);
+  await provider.send("tenderly_setErc20Balance", [USDC, TIMELOCK, ethers.toQuantity(10n * SOFID_DEX_SEED)]);
   for (const token of [SOFID, USDC]) {
     await send(provider, TIMELOCK, token, SOFID_ABI.encodeFunctionData("approve", [dex, ethers.MaxUint256]), "approve DEX 51");
   }
