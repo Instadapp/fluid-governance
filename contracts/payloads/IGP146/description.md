@@ -1,8 +1,8 @@
-# Add the Dust Debt Auth as a VaultFactory Global Auth
+# Add the Dust Debt Auth as a VaultFactory Global Auth and Remove SOFID Team Multisig Auths
 
 ## Summary
 
-This proposal adds the new **dust debt auth** as a global auth on the **VaultFactory**.
+This proposal adds the new **dust debt auth** as a global auth on the **VaultFactory**, and removes the Team Multisig auths on the SOFID-USDC DEX and the SOFID vaults given in IGP-145.
 
 ## Code Changes
 
@@ -12,10 +12,18 @@ This proposal adds the new **dust debt auth** as a global auth on the **VaultFac
 - **Method**: `setGlobalAuth(DUST_DEBT_AUTH, true)`
 - **Dust debt auth**: TODO
 
+### Action 2: Remove Team Multisig DEX Auth on the SOFID-USDC DEX
+
+Removes the Team Multisig DEX auth on the SOFID-USDC DEX (DEX 51).
+
+### Action 3: Remove Team Multisig Vault Auth on the SOFID Vaults
+
+Removes the Team Multisig vault auth on the SOFID vaults 183 to 191.
+
 ## Description
 
 TODO
 
 ## Conclusion
 
-IGP-146 adds the dust debt auth as a global auth on the VaultFactory.
+IGP-146 adds the dust debt auth as a global auth on the VaultFactory and removes the Team Multisig auths on the SOFID-USDC DEX and the SOFID vaults.
