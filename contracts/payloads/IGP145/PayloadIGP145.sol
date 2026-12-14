@@ -5,10 +5,6 @@ pragma experimental ABIEncoderV2;
 import {PayloadIGPPriceHelpers} from "../common/pricehelpers.sol";
 import {IFluidVault, IFluidVaultT1} from "../common/interfaces/IFluidVault.sol";
 import {IFluidDex, IFluidAdminDex} from "../common/interfaces/IFluidDex.sol";
-import {LiquiditySlotsLink} from "../libraries/liquiditySlotsLink.sol";
-import {LiquidityCalcs} from "../libraries/liquidityCalcs.sol";
-import {DexSlotsLink} from "../libraries/dexSlotsLink.sol";
-import {BigMathMinified} from "../libraries/bigMathMinified.sol";
 
 /// @notice IGP145: DexV2 and Money Market launch limits on the Liquidity
 ///         Layer.
@@ -34,8 +30,9 @@ import {BigMathMinified} from "../libraries/bigMathMinified.sol";
 ///
 ///         Action 5 updates max center price limits on the lBTC DEXs.
 ///
-///         Actions 6 to 8 set limits for the SOFID-USDC DEX, fSOFID, the
-///         SOFID-USDC smart lending and the SOFID vaults 183 to 191.
+///         Actions 6 to 8 set dust limits for the SOFID-USDC DEX, fSOFID, the
+///         SOFID-USDC smart lending and the SOFID vaults 183 to 191, and give
+///         the Team Multisig auth on the DEX and the vaults.
 contract PayloadIGP145 is PayloadIGPPriceHelpers {
     uint256 public constant PROPOSAL_ID = 145;
 
@@ -80,13 +77,13 @@ contract PayloadIGP145 is PayloadIGPPriceHelpers {
         // Action 5: Update max center price limits on the lBTC DEXs.
         action5();
 
-        // Action 6: SOFID-USDC DEX limits.
+        // Action 6: SOFID-USDC DEX dust limits and Team Multisig DEX auth.
         action6();
 
-        // Action 7: fSOFID and SOFID-USDC smart lending limits.
+        // Action 7: fSOFID and SOFID-USDC smart lending dust limits.
         action7();
 
-        // Action 8: SOFID vault limits (vaults 183 to 191).
+        // Action 8: SOFID vault dust limits and Team Multisig vault auth (vaults 183 to 191).
         action8();
     }
 
@@ -313,23 +310,14 @@ contract PayloadIGP145 is PayloadIGPPriceHelpers {
         IFluidDex(getDexAddress(30)).updateCenterPriceLimits(100e27, 0.95e27);
     }
 
-    /// @notice Action 6: SOFID-USDC DEX limits.
+    /// @notice Action 6: SOFID-USDC DEX dust limits and Team Multisig DEX auth.
     function action6() internal isActionSkippable(6) {
-        setDexLimits(
-            DexConfig({
-                dex: getDexAddress(SOFID_USDC_DEX_ID),
-                tokenA: SOFID_ADDRESS,
-                tokenB: USDC_ADDRESS,
-                smartCollateral: true,
-                smartDebt: true,
-                baseWithdrawalLimitInUSD: 5_000,
-                baseBorrowLimitInUSD: 5_000,
-                maxBorrowLimitInUSD: 7_000
-            })
-        );
+        address dex_ = getDexAddress(SOFID_USDC_DEX_ID);
+        setDexDustLimits(dex_, SOFID_ADDRESS, USDC_ADDRESS, true, true);
+        DEX_FACTORY.setDexAuth(dex_, TEAM_MULTISIG, true);
     }
 
-    /// @notice Action 7: fSOFID and SOFID-USDC smart lending limits.
+    /// @notice Action 7: fSOFID and SOFID-USDC smart lending dust limits.
     function action7() internal isActionSkippable(7) {
         setSupplyProtocolLimits(
             SupplyProtocolConfig({
@@ -341,28 +329,31 @@ contract PayloadIGP145 is PayloadIGPPriceHelpers {
             })
         );
 
-        address dex_ = getDexAddress(SOFID_USDC_DEX_ID);
         IFluidAdminDex.UserSupplyConfig[] memory configs_ = new IFluidAdminDex.UserSupplyConfig[](1);
         configs_[0] = IFluidAdminDex.UserSupplyConfig({
             user: getSmartLendingAddress(SOFID_USDC_DEX_ID),
             expandPercent: 50 * 1e2,
             expandDuration: 1 hours,
-            baseWithdrawalLimit: _stableDexSharesForUSD(dex_, 5_000)
+            baseWithdrawalLimit: 2_500 * 1e18 // ~$5k in shares
         });
-        IFluidDex(dex_).updateUserSupplyConfigs(configs_);
+        IFluidDex(getDexAddress(SOFID_USDC_DEX_ID)).updateUserSupplyConfigs(configs_);
     }
 
-    /// @notice Action 8: SOFID vault limits (vaults 183 to 191).
+    /// @notice Action 8: SOFID vault dust limits and Team Multisig vault auth (vaults 183 to 191).
     function action8() internal isActionSkippable(8) {
-        _setSofidVaultLimitsUSD(183, ETH_ADDRESS);
-        _setSofidVaultLimitsUSD(184, WBTC_ADDRESS);
-        _setSofidVaultLimitsUSD(185, cbBTC_ADDRESS);
-        _setSofidVaultLimitsUSD(186, wstETH_ADDRESS);
-        _setSofidVaultLimitsUSD(187, weETH_ADDRESS);
-        _setSofidVaultLimitsUSD(188, XAUT_ADDRESS);
-        _setSofidVaultLimitsUSD(189, PAXG_ADDRESS);
-        _setSofidVaultLimitsUSD(190, PST_ADDRESS);
-        _setSofidVaultLimitsUSD(191, SUSDAI_ADDRESS);
+        setVaultDustLimits(getVaultAddress(183), VAULT_TYPE.TYPE_1, ETH_ADDRESS, SOFID_ADDRESS);
+        setVaultDustLimits(getVaultAddress(184), VAULT_TYPE.TYPE_1, WBTC_ADDRESS, SOFID_ADDRESS);
+        setVaultDustLimits(getVaultAddress(185), VAULT_TYPE.TYPE_1, cbBTC_ADDRESS, SOFID_ADDRESS);
+        setVaultDustLimits(getVaultAddress(186), VAULT_TYPE.TYPE_1, wstETH_ADDRESS, SOFID_ADDRESS);
+        setVaultDustLimits(getVaultAddress(187), VAULT_TYPE.TYPE_1, weETH_ADDRESS, SOFID_ADDRESS);
+        setVaultDustLimits(getVaultAddress(188), VAULT_TYPE.TYPE_1, XAUT_ADDRESS, SOFID_ADDRESS);
+        setVaultDustLimits(getVaultAddress(189), VAULT_TYPE.TYPE_1, PAXG_ADDRESS, SOFID_ADDRESS);
+        setVaultDustLimits(getVaultAddress(190), VAULT_TYPE.TYPE_1, PST_ADDRESS, SOFID_ADDRESS);
+        setVaultDustLimits(getVaultAddress(191), VAULT_TYPE.TYPE_1, SUSDAI_ADDRESS, SOFID_ADDRESS);
+
+        for (uint256 vaultId_ = 183; vaultId_ <= 191; ++vaultId_) {
+            VAULT_FACTORY_WRAPPER_OWNER.setVaultAuth(getVaultAddress(vaultId_), TEAM_MULTISIG, true);
+        }
     }
 
     /**
@@ -407,53 +398,6 @@ contract PayloadIGP145 is PayloadIGPPriceHelpers {
                 maxBorrowLimitInUSD: maxBorrowLimitInUSD_
             })
         );
-    }
-
-    /// @dev T1 vault with SOFID debt: $5k base withdrawal, $5k base / $7k max borrow.
-    function _setSofidVaultLimitsUSD(uint256 vaultId_, address supplyToken_) internal {
-        address vault_ = getVaultAddress(vaultId_);
-        IFluidVaultT1.ConstantViews memory c_ = IFluidVaultT1(vault_).constantsView();
-        require(c_.supplyToken == supplyToken_ && c_.borrowToken == SOFID_ADDRESS, "vault tokens");
-
-        setVaultLimits(
-            VaultConfig({
-                vault: vault_,
-                vaultType: VAULT_TYPE.TYPE_1,
-                supplyToken: supplyToken_,
-                borrowToken: SOFID_ADDRESS,
-                baseWithdrawalLimitInUSD: 5_000,
-                baseBorrowLimitInUSD: 5_000,
-                maxBorrowLimitInUSD: 7_000
-            })
-        );
-    }
-
-    /// @dev DEX supply shares worth `usd_` for a DEX of two 6-decimal $1 tokens,
-    ///      from its live reserves at the Liquidity Layer.
-    function _stableDexSharesForUSD(address dex_, uint256 usd_) internal view returns (uint256) {
-        IFluidDex.ConstantViews memory c_ = IFluidDex(dex_).constantsView();
-        uint256 totalShares_ = IFluidDex(dex_).readFromStorage(
-            bytes32(DexSlotsLink.DEX_TOTAL_SUPPLY_SHARES_SLOT)
-        ) & type(uint128).max;
-        uint256 reserves_ = _dexSupplyAtLiquidity(c_.supplyToken0Slot, c_.exchangePriceToken0Slot) +
-            _dexSupplyAtLiquidity(c_.supplyToken1Slot, c_.exchangePriceToken1Slot);
-        require(totalShares_ > 0 && reserves_ > 0, "dex not initialized");
-        return (usd_ * 1e6 * totalShares_) / reserves_;
-    }
-
-    function _dexSupplyAtLiquidity(bytes32 userSupplySlot_, bytes32 exchangePriceSlot_) internal view returns (uint256 amount_) {
-        uint256 data_ = LIQUIDITY.readFromStorage(userSupplySlot_);
-        amount_ = BigMathMinified.fromBigNumber(
-            (data_ >> LiquiditySlotsLink.BITS_USER_SUPPLY_AMOUNT) & X64,
-            DEFAULT_EXPONENT_SIZE,
-            DEFAULT_EXPONENT_MASK
-        );
-        if (data_ & 1 == 1) {
-            (uint256 supplyExchangePrice_, ) = LiquidityCalcs.calcExchangePrices(
-                LIQUIDITY.readFromStorage(exchangePriceSlot_)
-            );
-            amount_ = (amount_ * supplyExchangePrice_) / 1e12;
-        }
     }
 
     // --- BEGIN AUTO-GENERATED PRICES (scripts/verify/prepare-prices.ts) ---

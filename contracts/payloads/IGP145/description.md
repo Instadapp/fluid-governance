@@ -2,7 +2,7 @@
 
 ## Summary
 
-This proposal sets the public launch limits on the Liquidity Layer for the **DexV2** proxy and the **Money Market** proxy on Ethereum. For **ETH**, **USDC**, **USDT**, **WBTC**, **cbBTC** and **wstETH** on both proxies, it sets a **$5M** base withdrawal limit and a **$5M** base borrow limit, with borrow ceilings of **$30M** (ETH, USDC, USDT, wstETH), **$15M** (WBTC) and **$5M** (cbBTC). Limits expand by **50%** every **6 hours**. On the DexV2 proxy it also sets a **$5M** base withdrawal limit for **FLUID** (supply only). This replaces the $50k private-beta limits set in IGP-141 and adds cbBTC and wstETH. It also transfers the **ETH/FLUID Fluid Dex V1 position** (NFT **#3192**, vault 76) from the Treasury to the Team Multisig, and makes **OracleV2** fully live by switching the remaining **119** vaults to their OracleV2 oracles. It also restricts Dex V1 shares, updates center price limits on the lBTC DEXs and sets limits for the SOFID protocols.
+This proposal sets the public launch limits on the Liquidity Layer for the **DexV2** proxy and the **Money Market** proxy on Ethereum. For **ETH**, **USDC**, **USDT**, **WBTC**, **cbBTC** and **wstETH** on both proxies, it sets a **$5M** base withdrawal limit and a **$5M** base borrow limit, with borrow ceilings of **$30M** (ETH, USDC, USDT, wstETH), **$15M** (WBTC) and **$5M** (cbBTC). Limits expand by **50%** every **6 hours**. On the DexV2 proxy it also sets a **$5M** base withdrawal limit for **FLUID** (supply only). This replaces the $50k private-beta limits set in IGP-141 and adds cbBTC and wstETH. It also transfers the **ETH/FLUID Fluid Dex V1 position** (NFT **#3192**, vault 76) from the Treasury to the Team Multisig, and makes **OracleV2** fully live by switching the remaining **119** vaults to their OracleV2 oracles. It also restricts Dex V1 shares, updates center price limits on the lBTC DEXs and sets dust limits for the SOFID protocols.
 
 ## Code Changes
 
@@ -176,17 +176,17 @@ Restricts max supply shares and max borrow shares on Dex V1s.
 
 Updates the max center price limits on the lBTC DEXs (DEX 17 and DEX 30).
 
-### Action 6: SOFID-USDC DEX Limits
+### Action 6: SOFID-USDC DEX Dust Limits
 
-Sets Liquidity Layer limits for the SOFID-USDC DEX (DEX 51).
+Sets dust limits for the SOFID-USDC DEX (DEX 51) and gives the Team Multisig DEX auth on it.
 
-### Action 7: fSOFID and SOFID-USDC Smart Lending Limits
+### Action 7: fSOFID and SOFID-USDC Smart Lending Dust Limits
 
-Sets limits for fSOFID and the SOFID-USDC smart lending.
+Sets dust limits for fSOFID and the SOFID-USDC smart lending.
 
-### Action 8: SOFID Vault Limits
+### Action 8: SOFID Vault Dust Limits
 
-Sets Liquidity Layer limits for the SOFID vaults 183 to 191.
+Sets dust limits for the SOFID vaults 183 to 191 and gives the Team Multisig vault auth on them.
 
 ## Description
 
@@ -198,4 +198,4 @@ OracleV2 is already live on 6 Ethereum vaults (IGP-142). Action 3 moves the rema
 
 ## Conclusion
 
-IGP-145 sets $5M base withdrawal and borrow limits for ETH, USDC, USDT, WBTC, cbBTC and wstETH on the DexV2 and Money Market proxies, with borrow ceilings of $30M, $15M and $5M and a 50% / 6h expansion, sets a $5M base withdrawal limit for FLUID on the DexV2 proxy, transfers the ETH/FLUID Fluid Dex V1 position (NFT #3192) from the Treasury to the Team Multisig, makes OracleV2 fully live by switching 119 vaults to their OracleV2 oracles, restricts Dex V1 shares, updates center price limits on the lBTC DEXs and sets limits for the SOFID protocols.
+IGP-145 sets $5M base withdrawal and borrow limits for ETH, USDC, USDT, WBTC, cbBTC and wstETH on the DexV2 and Money Market proxies, with borrow ceilings of $30M, $15M and $5M and a 50% / 6h expansion, sets a $5M base withdrawal limit for FLUID on the DexV2 proxy, transfers the ETH/FLUID Fluid Dex V1 position (NFT #3192) from the Treasury to the Team Multisig, makes OracleV2 fully live by switching 119 vaults to their OracleV2 oracles, restricts Dex V1 shares, updates center price limits on the lBTC DEXs and sets dust limits for the SOFID protocols.

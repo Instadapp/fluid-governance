@@ -13,9 +13,9 @@
  * RedStone feeds the new oracles read with a mock that returns the live answer
  * with `updatedAt = block.timestamp`.
  *
- * Actions 6 to 8 configure SOFID protocols that are not deployed yet. The
- * script deploys fSOFID, fSL51 and vaults 183 to 191, and initializes DEX 51
- * smart collateral, skipping whatever already exists on chain.
+ * Actions 7 and 8 configure SOFID protocols that are not deployed yet. The
+ * script deploys fSOFID, fSL51 and vaults 183 to 191, skipping whatever
+ * already exists on chain.
  */
 
 import { JsonRpcProvider, ethers } from "ethers";
@@ -243,20 +243,14 @@ async function executePreviousProposal(provider: JsonRpcProvider): Promise<void>
   }
 }
 
-// SOFID protocols configured by actions 6 to 8 are not deployed on mainnet yet;
-// the simulation deploys them first and initializes DEX 51 smart collateral.
-const TIMELOCK = "0x2386DC45AdDed673317eF068992F19421B481F4c";
-const LIQUIDITY = "0x52Aa899454998Be5b000Ad077a46Bbe360F4e497";
+// SOFID protocols configured by actions 7 and 8 are not deployed on mainnet yet,
+// so the simulation deploys them first.
 const LENDING_FACTORY = "0x54B91A0D94cb471F37f949c60F7Fa7935b551D03";
 const SMART_LENDING_FACTORY = "0xe57227C7d5900165344b190fc7aa580bceb53B9B";
 const VAULT_FACTORY = "0x324c5Dc1fC42c7a4D43d92df1eBA58a54d13Bf2d";
-const DEX_FACTORY = "0x91716C4EDA1Fb55e84Bf8b4c7085f84285c19085";
 const VAULT_LOGIC_T1 = "0xF4b87B0A2315534A8233724b87f2a8E3197ad649";
 const SOFID = "0x0CB6d03B0aC88A463F67B7Ad99f9f3ec4678092E";
-const USDC = "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48";
-const SOFID_HOLDER = "0xbd02c51150a4ab6ce97b9de2025644594f3e75b8";
 const SOFID_USDC_DEX_ID = 51;
-const SOFID_DEX_SEED = 1_000n * 10n ** 6n;
 const SOFID_VAULTS: [number, string][] = [
   [183, "0xEeeeeEeeeEeEeeEeEeEeeEEEeeeeEeeeeeeeEEeE"], // ETH
   [184, "0x2260FAC5E5542a773Aa44fBCfeDf7C193bc2C599"], // WBTC
@@ -270,7 +264,6 @@ const SOFID_VAULTS: [number, string][] = [
 ];
 
 const SOFID_ABI = new ethers.Interface([
-  "function getDexAddress(uint256) view returns (address)",
   "function getVaultAddress(uint256) view returns (address)",
   "function totalVaults() view returns (uint256)",
   "function computeToken(address,string) view returns (address)",
@@ -279,10 +272,6 @@ const SOFID_ABI = new ethers.Interface([
   "function deploy(uint256)",
   "function deployVault(address,bytes)",
   "function vaultT1(address,address)",
-  "function approve(address,uint256)",
-  "function transfer(address,uint256)",
-  "function updateUserSupplyConfigs((address,address,uint8,uint256,uint256,uint256)[])",
-  "function initialize((bool,uint256,bool,uint256,uint256,uint256,uint256,uint256,uint256,uint256,uint256,uint256,uint256,uint256,uint256,uint256))",
 ]);
 
 async function view(provider: JsonRpcProvider, to: string, fn: string, args: unknown[]): Promise<ethers.Result> {
@@ -294,42 +283,7 @@ async function hasCode(provider: JsonRpcProvider, address: string): Promise<bool
   return (await provider.getCode(address)) !== "0x";
 }
 
-async function initSofidDex(provider: JsonRpcProvider): Promise<string> {
-  const [dex] = await view(provider, DEX_FACTORY, "getDexAddress", [SOFID_USDC_DEX_ID]);
-  const flags = BigInt(await provider.getStorage(dex, 1));
-  if (flags & 1n) return dex;
-
-  await send(
-    provider,
-    TIMELOCK,
-    LIQUIDITY,
-    SOFID_ABI.encodeFunctionData("updateUserSupplyConfigs", [
-      [SOFID, USDC].map((token) => [dex, token, 1, 5000, 3600, 10_000n * 10n ** 6n]),
-    ]),
-    "DEX 51 seed supply limits",
-  );
-  // tenderly_setErc20Balance rejects SOFID, so it is transferred from a holder.
-  await send(provider, SOFID_HOLDER, SOFID, SOFID_ABI.encodeFunctionData("transfer", [TIMELOCK, 10n * SOFID_DEX_SEED]), "fund SOFID seed");
-  await provider.send("tenderly_setErc20Balance", [USDC, TIMELOCK, ethers.toQuantity(10n * SOFID_DEX_SEED)]);
-  for (const token of [SOFID, USDC]) {
-    await send(provider, TIMELOCK, token, SOFID_ABI.encodeFunctionData("approve", [dex, ethers.MaxUint256]), "approve DEX 51");
-  }
-  const e27 = 10n ** 27n;
-  await send(
-    provider,
-    TIMELOCK,
-    dex,
-    SOFID_ABI.encodeFunctionData("initialize", [
-      [true, SOFID_DEX_SEED, false, 0, e27, 100, 0, 1000, 1000, 0, 0, 86400, 0, 0, (e27 * 11n) / 10n, (e27 * 9n) / 10n],
-    ]),
-    "DEX 51 initialize smart collateral",
-  );
-  return dex;
-}
-
 async function deploySofidProtocols(provider: JsonRpcProvider): Promise<void> {
-  await initSofidDex(provider);
-
   const [fToken] = await view(provider, LENDING_FACTORY, "computeToken", [SOFID, "fToken"]);
   if (!(await hasCode(provider, fToken))) {
     await send(provider, TEAM_MULTISIG, LENDING_FACTORY, SOFID_ABI.encodeFunctionData("createToken", [SOFID, "fToken", false]), "deploy fSOFID");

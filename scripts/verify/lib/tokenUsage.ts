@@ -116,6 +116,12 @@ export function detectTokensUsed(payloadPath: string): TokenUsageResult {
  */
 export function detectPricedAddressConstants(stripped: string): Set<string> {
   const priced = new Set<string>();
+  // Dust-limit helpers take their tokens positionally; every token they get is priced.
+  const dustCall = /\bset(?:Vault|Dex)DustLimits\s*\(([^;]*)\)\s*;/g;
+  let call: RegExpExecArray | null;
+  while ((call = dustCall.exec(stripped)) !== null) {
+    for (const m of call[1]!.matchAll(/\b([A-Za-z_][A-Za-z0-9_]*_ADDRESS)\b/g)) priced.add(m[1]!);
+  }
   for (const re of [PRICED_CONFIG_FIELD, PRICED_USD_HELPER_ARG]) {
     let match: RegExpExecArray | null;
     re.lastIndex = 0;

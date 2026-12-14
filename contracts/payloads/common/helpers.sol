@@ -473,6 +473,48 @@ contract PayloadIGPHelpers is PayloadIGPConstants {
         }
     }
 
+    /// @dev Dust limits for a new vault: $5k base withdrawal, $5k base / $7k max borrow.
+    function setVaultDustLimits(
+        address vault_,
+        VAULT_TYPE vaultType_,
+        address supplyToken_,
+        address borrowToken_
+    ) internal {
+        setVaultLimits(
+            VaultConfig({
+                vault: vault_,
+                vaultType: vaultType_,
+                supplyToken: supplyToken_,
+                borrowToken: borrowToken_,
+                baseWithdrawalLimitInUSD: 5_000,
+                baseBorrowLimitInUSD: 5_000,
+                maxBorrowLimitInUSD: 7_000
+            })
+        );
+    }
+
+    /// @dev Dust limits for a new DEX: $5k base withdrawal, $5k base / $7k max borrow.
+    function setDexDustLimits(
+        address dex_,
+        address tokenA_,
+        address tokenB_,
+        bool smartCollateral_,
+        bool smartDebt_
+    ) internal {
+        setDexLimits(
+            DexConfig({
+                dex: dex_,
+                tokenA: tokenA_,
+                tokenB: tokenB_,
+                smartCollateral: smartCollateral_,
+                smartDebt: smartDebt_,
+                baseWithdrawalLimitInUSD: 5_000,
+                baseBorrowLimitInUSD: 5_000,
+                maxBorrowLimitInUSD: 7_000
+            })
+        );
+    }
+
     function updateDexBaseLimits(
         uint256 dexId,
         uint256 maxSupplySharesInUSD,
