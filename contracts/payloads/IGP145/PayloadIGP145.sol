@@ -64,6 +64,12 @@ contract PayloadIGP145 is PayloadIGPPriceHelpers {
         action4();
 
         action5();
+
+        // Action 6 TODO: SOFID/USDC DEX 51 dust limits.
+        // Action 7 TODO: SOFID smart lending fSL51 and fToken fSOFID dust limits.
+        // Action 8 TODO: SOFID T1 vaults 183-191 dust limits:
+        // ETH, WBTC, cbBTC, wstETH, weETH, XAUt, PAXG, PST, sUSDai / SOFID.
+        // Exact limit parameters to be specified before adding the calls.
     }
 
     function verifyProposal() public view override {}
