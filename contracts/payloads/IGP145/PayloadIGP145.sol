@@ -4,7 +4,12 @@ pragma experimental ABIEncoderV2;
 
 import {PayloadIGPPriceHelpers} from "../common/pricehelpers.sol";
 import {IFluidVault, IFluidVaultT1} from "../common/interfaces/IFluidVault.sol";
-import {IFluidDex} from "../common/interfaces/IFluidDex.sol";
+import {IFluidDex, IFluidAdminDex} from "../common/interfaces/IFluidDex.sol";
+import {AdminModuleStructs as FluidLiquidityAdminStructs} from "../common/interfaces/IFluidLiquidity.sol";
+import {LiquiditySlotsLink} from "../libraries/liquiditySlotsLink.sol";
+import {LiquidityCalcs} from "../libraries/liquidityCalcs.sol";
+import {DexSlotsLink} from "../libraries/dexSlotsLink.sol";
+import {BigMathMinified} from "../libraries/bigMathMinified.sol";
 
 /// @notice IGP145: DexV2 and Money Market launch limits on the Liquidity
 ///         Layer.
@@ -65,11 +70,9 @@ contract PayloadIGP145 is PayloadIGPPriceHelpers {
 
         action5();
 
-        // Action 6 TODO: SOFID/USDC DEX 51 dust limits.
-        // Action 7 TODO: SOFID smart lending fSL51 and fToken fSOFID dust limits.
-        // Action 8 TODO: SOFID T1 vaults 183-191 dust limits:
-        // ETH, WBTC, cbBTC, wstETH, weETH, XAUt, PAXG, PST, sUSDai / SOFID.
-        // Exact limit parameters to be specified before adding the calls.
+        action6();
+        action7();
+        action8();
     }
 
     function verifyProposal() public view override {}
@@ -335,6 +338,125 @@ contract PayloadIGP145 is PayloadIGPPriceHelpers {
                 maxBorrowLimitInUSD: maxBorrowLimitInUSD_
             })
         );
+    }
+
+    address internal constant SOFID_TOKEN = 0x0CB6d03B0aC88A463F67B7Ad99f9f3ec4678092E;
+
+    function action6() internal isActionSkippable(6) {
+        address dex_ = getDexAddress(51);
+        (address token0_, address token1_) = getDexTokens(dex_);
+        require(token0_ == SOFID_TOKEN && token1_ == USDC_ADDRESS, "SOFID dex tokens");
+        _sofidSupply(dex_, SOFID_TOKEN, 100, 6, 1 hours);
+        _sofidSupply(dex_, USDC_ADDRESS, 100, 6, 1 hours);
+        uint256 flags_ = IFluidDex(dex_).readFromStorage(bytes32(DexSlotsLink.DEX_VARIABLES2_SLOT));
+        require(flags_ & 1 == 1, "SOFID collateral not initialized");
+        if (flags_ & 2 == 2) {
+            _sofidBorrow(dex_, SOFID_TOKEN, 100, 6, 1 hours);
+            _sofidBorrow(dex_, USDC_ADDRESS, 100, 6, 1 hours);
+        }
+    }
+
+    function action7() internal isActionSkippable(7) {
+        _sofidSupply(getFTokenAddress(SOFID_TOKEN), SOFID_TOKEN, 100, 6, 6 hours);
+
+        address dex_ = getDexAddress(51);
+        address lending_ = getSmartLendingAddress(51);
+        require(lending_.code.length > 0, "fSL51 not deployed");
+        IFluidDex.ConstantViews memory c_ = IFluidDex(dex_).constantsView();
+        uint256 totalShares_ = IFluidDex(dex_).readFromStorage(
+            bytes32(DexSlotsLink.DEX_TOTAL_SUPPLY_SHARES_SLOT)
+        ) & type(uint128).max;
+        // Both underlying tokens have 6 decimals and a rounded $1 price.
+        // DEX shares are NOT token units; use live reserves / total DEX shares.
+        uint256 reserves_ = _sofidDexSupply(c_.supplyToken0Slot, c_.exchangePriceToken0Slot)
+            + _sofidDexSupply(c_.supplyToken1Slot, c_.exchangePriceToken1Slot);
+        require(totalShares_ > 0 && reserves_ > 0, "SOFID dex not initialized");
+        uint256 data_ = IFluidDex(dex_).readFromStorage(
+            DexSlotsLink.calculateMappingStorageSlot(DexSlotsLink.DEX_USER_SUPPLY_MAPPING_SLOT, lending_)
+        );
+        IFluidAdminDex.UserSupplyConfig[] memory configs_ = new IFluidAdminDex.UserSupplyConfig[](1);
+        configs_[0] = IFluidAdminDex.UserSupplyConfig({
+            user: lending_,
+            expandPercent: data_ == 0 ? 50 * 1e2 : (data_ >> DexSlotsLink.BITS_USER_SUPPLY_EXPAND_PERCENT) & X14,
+            expandDuration: data_ == 0 ? 1 hours : (data_ >> DexSlotsLink.BITS_USER_SUPPLY_EXPAND_DURATION) & X24,
+            baseWithdrawalLimit: (5_000 * 1e6 * totalShares_) / reserves_
+        });
+        IFluidDex(dex_).updateUserSupplyConfigs(configs_);
+    }
+
+    function action8() internal isActionSkippable(8) {
+        address[9] memory tokens_ = [ETH_ADDRESS, WBTC_ADDRESS, cbBTC_ADDRESS, wstETH_ADDRESS,
+            weETH_ADDRESS, XAUT_ADDRESS, PAXG_ADDRESS, PST_ADDRESS, SUSDAI_ADDRESS];
+        // Dec14 quotes rounded per governance price-registry categories, USD cents.
+        // Kept separate so actions 1-5 retain their existing price constants.
+        uint256[9] memory prices_ = [uint256(1450e2), 47000e2, 47000e2, 1820e2,
+            1610e2, 3690e2, 3690e2, 115, 113];
+        uint256[9] memory decimals_ = [uint256(18), 8, 8, 18, 18, 6, 18, 6, 18];
+        for (uint256 i; i < tokens_.length; ++i) {
+            address vault_ = getVaultAddress(183 + i);
+            IFluidVaultT1.ConstantViews memory c_ = IFluidVaultT1(vault_).constantsView();
+            require(c_.vaultId == 183 + i && c_.supplyToken == tokens_[i]
+                && c_.borrowToken == SOFID_TOKEN, "SOFID vault tokens");
+            _sofidSupply(vault_, tokens_[i], prices_[i], decimals_[i], 6 hours);
+            _sofidBorrow(vault_, SOFID_TOKEN, 100, 6, 6 hours);
+        }
+    }
+
+    function _sofidSupply(address user_, address token_, uint256 price_, uint256 decimals_, uint256 duration_) internal {
+        require(user_.code.length > 0, "SOFID user not deployed");
+        uint256 data_ = LIQUIDITY.readFromStorage(LiquiditySlotsLink.calculateDoubleMappingStorageSlot(
+            LiquiditySlotsLink.LIQUIDITY_USER_SUPPLY_DOUBLE_MAPPING_SLOT, user_, token_
+        ));
+        uint256 mode_ = data_ == 0 ? 1 : data_ & 1;
+        FluidLiquidityAdminStructs.UserSupplyConfig[] memory configs_ = new FluidLiquidityAdminStructs.UserSupplyConfig[](1);
+        configs_[0] = FluidLiquidityAdminStructs.UserSupplyConfig({
+            user: user_, token: token_, mode: uint8(mode_),
+            expandPercent: data_ == 0 ? 50 * 1e2 : (data_ >> LiquiditySlotsLink.BITS_USER_SUPPLY_EXPAND_PERCENT) & X14,
+            expandDuration: data_ == 0 ? duration_ : (data_ >> LiquiditySlotsLink.BITS_USER_SUPPLY_EXPAND_DURATION) & X24,
+            baseWithdrawalLimit: _sofidRaw(token_, 5_000, price_, decimals_, true, mode_ == 1)
+        });
+        LIQUIDITY.updateUserSupplyConfigs(configs_);
+    }
+
+    function _sofidBorrow(address user_, address token_, uint256 price_, uint256 decimals_, uint256 duration_) internal {
+        require(user_.code.length > 0, "SOFID user not deployed");
+        uint256 data_ = LIQUIDITY.readFromStorage(LiquiditySlotsLink.calculateDoubleMappingStorageSlot(
+            LiquiditySlotsLink.LIQUIDITY_USER_BORROW_DOUBLE_MAPPING_SLOT, user_, token_
+        ));
+        uint256 mode_ = data_ == 0 ? 1 : data_ & 1;
+        FluidLiquidityAdminStructs.UserBorrowConfig[] memory configs_ = new FluidLiquidityAdminStructs.UserBorrowConfig[](1);
+        configs_[0] = FluidLiquidityAdminStructs.UserBorrowConfig({
+            user: user_, token: token_, mode: uint8(mode_),
+            expandPercent: data_ == 0 ? 50 * 1e2 : (data_ >> LiquiditySlotsLink.BITS_USER_BORROW_EXPAND_PERCENT) & X14,
+            expandDuration: data_ == 0 ? duration_ : (data_ >> LiquiditySlotsLink.BITS_USER_BORROW_EXPAND_DURATION) & X24,
+            baseDebtCeiling: _sofidRaw(token_, 5_000, price_, decimals_, false, mode_ == 1),
+            maxDebtCeiling: _sofidRaw(token_, 7_000, price_, decimals_, false, mode_ == 1)
+        });
+        LIQUIDITY.updateUserBorrowConfigs(configs_);
+    }
+
+    // Same cents / 1e12 exchange-price arithmetic and floor division as getRawAmount.
+    // Interest-free configurations use normal token units, not raw interest units.
+    function _sofidRaw(address token_, uint256 usd_, uint256 price_, uint256 decimals_, bool supply_, bool interest_) internal view returns (uint256) {
+        uint256 exchange_ = 1e12;
+        if (interest_) {
+            (uint256 supplyExchange_, uint256 borrowExchange_) = LiquidityCalcs.calcExchangePrices(
+                LIQUIDITY.readFromStorage(LiquiditySlotsLink.calculateMappingStorageSlot(
+                    LiquiditySlotsLink.LIQUIDITY_EXCHANGE_PRICES_MAPPING_SLOT, token_
+                ))
+            );
+            exchange_ = supply_ ? supplyExchange_ : borrowExchange_;
+        }
+        return (usd_ * 1e12 * (10 ** decimals_)) / ((price_ * exchange_) / 1e2);
+    }
+
+    function _sofidDexSupply(bytes32 userSlot_, bytes32 exchangeSlot_) internal view returns (uint256 amount_) {
+        uint256 data_ = LIQUIDITY.readFromStorage(userSlot_);
+        amount_ = BigMathMinified.fromBigNumber((data_ >> 1) & X64, DEFAULT_EXPONENT_SIZE, DEFAULT_EXPONENT_MASK);
+        if (data_ & 1 == 1) {
+            (uint256 exchange_,) = LiquidityCalcs.calcExchangePrices(LIQUIDITY.readFromStorage(exchangeSlot_));
+            amount_ = (amount_ * exchange_) / 1e12;
+        }
     }
 
     // --- BEGIN AUTO-GENERATED PRICES (scripts/verify/prepare-prices.ts) ---
