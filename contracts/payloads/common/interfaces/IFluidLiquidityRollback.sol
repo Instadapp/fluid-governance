@@ -18,6 +18,10 @@ interface IFluidLiquidityRollback {
         address implementation_
     ) external;
 
+    function cancelRollbackImplementation(
+        address implementation_
+    ) external;
+
     function getRollbackForImplementation(
         address rollbackImplementation_
     ) external view returns (RollbackSigsSlot memory);
