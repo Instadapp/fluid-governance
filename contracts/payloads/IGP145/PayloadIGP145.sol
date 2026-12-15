@@ -6,53 +6,27 @@ import {PayloadIGPPriceHelpers} from "../common/pricehelpers.sol";
 import {IFluidVault, IFluidVaultT1} from "../common/interfaces/IFluidVault.sol";
 import {IFluidDex} from "../common/interfaces/IFluidDex.sol";
 
-/// @notice IGP145: DexV2 and Money Market launch limits on the Liquidity
-///         Layer.
+/// @notice IGP145: Transfer the ETH/FLUID Fluid Dex V1 position, make OracleV2
+///         fully live, Dex V1 and lBTC DEX updates, SOFID dust limits.
 ///
-///         Action 1 raises the DexV2 proxy's and the Money Market proxy's
-///         Liquidity Layer limits from the IGP-141 private-beta $50k to the
-///         public launch limits, and adds cbBTC and wstETH, for ETH, USDC,
-///         USDT, WBTC, cbBTC and wstETH:
-///         - supply: base withdrawal limit $5M, expand 50% / 6h
-///         - borrow: base debt ceiling $5M, max debt ceiling $30M (ETH, USDC,
-///           USDT, wstETH), $15M (WBTC) or $5M (cbBTC), expand 50% / 6h
-///         and, on the DexV2 proxy only, FLUID supply: base withdrawal limit
-///         $5M, expand 50% / 6h.
-///
-///         Action 2 transfers the ETH/FLUID Fluid Dex V1 position (NFT 3192,
+///         Action 1 transfers the ETH/FLUID Fluid Dex V1 position (NFT 3192,
 ///         vault 76) from the Treasury to the Team Multisig.
 ///
-///         Action 3 makes OracleV2 fully live: it switches the remaining
+///         Action 2 makes OracleV2 fully live: it switches the remaining
 ///         119 vaults with an OracleV2 oracle registered on the
 ///         VaultOracleFactory to that oracle via `updateOracle`.
 ///
-///         Action 4 restricts max supply and borrow shares on Dex V1s.
+///         Action 3 restricts max supply and borrow shares on Dex V1s.
 ///
-///         Action 5 updates max center price limits on the lBTC DEXs.
+///         Action 4 updates max center price limits on the lBTC DEXs.
 ///
-///         Actions 6 to 8 set dust limits for the SOFID-USDC DEX, fSOFID and
+///         Actions 5 to 7 set dust limits for the SOFID-USDC DEX, fSOFID and
 ///         the SOFID vaults 183 to 191, and give the Team Multisig auth on the
 ///         DEX and the vaults.
 contract PayloadIGP145 is PayloadIGPPriceHelpers {
     uint256 public constant PROPOSAL_ID = 145;
 
     // --- Action 1 ---
-    /// @dev DexV2 / Money Market proxies on Ethereum, the same addresses as
-    ///      IGP-141 (Liquidity Layer users since IGP-141).
-    address public constant DEXV2_LAUNCH_PROXY = 0xaBE4D5AA1Bb188f4B5d3a1aE3B8ec5e300A78261;
-    address public constant MONEY_MARKET_LAUNCH_PROXY = 0x92fC6445a6d57fCA94c3B847E80504B95e2D9e2F;
-
-    uint256 public constant LAUNCH_EXPAND_PERCENT = 50 * 1e2; // 50%
-    uint256 public constant LAUNCH_EXPAND_DURATION = 6 hours;
-
-    uint256 public constant LAUNCH_BASE_WITHDRAWAL_LIMIT_USD = 5_000_000; // $5M
-    uint256 public constant LAUNCH_BASE_BORROW_LIMIT_USD = 5_000_000; // $5M
-
-    uint256 public constant MAX_BORROW_LIMIT_USD_MAJORS = 30_000_000; // $30M: ETH, USDC, USDT, wstETH
-    uint256 public constant MAX_BORROW_LIMIT_USD_WBTC = 15_000_000; // $15M
-    uint256 public constant MAX_BORROW_LIMIT_USD_CBBTC = 5_000_000; // $5M
-
-    // --- Action 2 ---
     /// @dev ETH/FLUID Fluid Dex V1 position: vault 76 NFT (VAULT_FACTORY token
     ///      id), held by the Treasury.
     uint256 public constant VAULT_76_POSITION_NFT_ID = 3192;
@@ -62,29 +36,26 @@ contract PayloadIGP145 is PayloadIGPPriceHelpers {
     function execute() public virtual override {
         super.execute();
 
-        // Action 1: DexV2 and Money Market launch limits on the Liquidity Layer.
+        // Action 1: Transfer the ETH/FLUID Fluid Dex V1 position (NFT 3192) from the Treasury to the Team Multisig.
         action1();
 
-        // Action 2: Transfer the ETH/FLUID Fluid Dex V1 position (NFT 3192) from the Treasury to the Team Multisig.
+        // Action 2: Make OracleV2 fully live: switch vaults to their OracleV2 oracles.
         action2();
 
-        // Action 3: Make OracleV2 fully live: switch vaults to their OracleV2 oracles.
+        // Action 3: Restrict max supply and borrow shares on Dex V1s.
         action3();
 
-        // Action 4: Restrict max supply and borrow shares on Dex V1s.
+        // Action 4: Update max center price limits on the lBTC DEXs.
         action4();
 
-        // Action 5: Update max center price limits on the lBTC DEXs.
+        // Action 5: SOFID-USDC DEX dust limits and Team Multisig DEX auth.
         action5();
 
-        // Action 6: SOFID-USDC DEX dust limits and Team Multisig DEX auth.
+        // Action 6: fSOFID dust limits.
         action6();
 
-        // Action 7: fSOFID dust limits.
+        // Action 7: SOFID vault dust limits and Team Multisig vault auth (vaults 183 to 191).
         action7();
-
-        // Action 8: SOFID vault dust limits and Team Multisig vault auth (vaults 183 to 191).
-        action8();
     }
 
     function verifyProposal() public view override {}
@@ -99,42 +70,9 @@ contract PayloadIGP145 is PayloadIGPPriceHelpers {
      * |__________________________________
      */
 
-    /// @notice Action 1: Liquidity Layer launch limits for the DexV2 proxy
-    ///         and the Money Market proxy. For each proxy and each token:
-    ///         - supply: base withdrawal limit $5M, mode 1 (with interest),
-    ///           expand 50% / 6h
-    ///         - borrow: base debt ceiling $5M, max debt ceiling per token,
-    ///           mode 1, expand 50% / 6h
-    ///         ETH, USDC, USDT and WBTC replace the IGP-141 $50k configs;
-    ///         cbBTC and wstETH are new for both proxies.
-    ///         FLUID: DexV2 proxy only, supply side only ($5M base withdrawal
-    ///         limit, mode 1, expand 50% / 6h).
-    function action1() internal isActionSkippable(1) {
-        address[2] memory protocols_ = [DEXV2_LAUNCH_PROXY, MONEY_MARKET_LAUNCH_PROXY];
-
-        for (uint256 p = 0; p < protocols_.length; p++) {
-            _setLaunchLimitsUSD(protocols_[p], ETH_ADDRESS, MAX_BORROW_LIMIT_USD_MAJORS);
-            _setLaunchLimitsUSD(protocols_[p], USDC_ADDRESS, MAX_BORROW_LIMIT_USD_MAJORS);
-            _setLaunchLimitsUSD(protocols_[p], USDT_ADDRESS, MAX_BORROW_LIMIT_USD_MAJORS);
-            _setLaunchLimitsUSD(protocols_[p], wstETH_ADDRESS, MAX_BORROW_LIMIT_USD_MAJORS);
-            _setLaunchLimitsUSD(protocols_[p], WBTC_ADDRESS, MAX_BORROW_LIMIT_USD_WBTC);
-            _setLaunchLimitsUSD(protocols_[p], cbBTC_ADDRESS, MAX_BORROW_LIMIT_USD_CBBTC);
-        }
-
-        setSupplyProtocolLimits(
-            SupplyProtocolConfig({
-                protocol: DEXV2_LAUNCH_PROXY,
-                supplyToken: FLUID_ADDRESS,
-                expandPercent: LAUNCH_EXPAND_PERCENT,
-                expandDuration: LAUNCH_EXPAND_DURATION,
-                baseWithdrawalLimitInUSD: LAUNCH_BASE_WITHDRAWAL_LIMIT_USD
-            })
-        );
-    }
-
-    /// @notice Action 2: Transfer the ETH/FLUID Fluid Dex V1 position (vault 76,
+    /// @notice Action 1: Transfer the ETH/FLUID Fluid Dex V1 position (vault 76,
     ///         NFT 3192) from the Treasury to the Team Multisig.
-    function action2() internal isActionSkippable(2) {
+    function action1() internal isActionSkippable(1) {
         string[] memory targets_ = new string[](1);
         bytes[] memory encodedSpells_ = new bytes[](1);
 
@@ -151,7 +89,7 @@ contract PayloadIGP145 is PayloadIGPPriceHelpers {
         TREASURY.cast(targets_, encodedSpells_, address(this));
     }
 
-    /// @notice Action 3: Make OracleV2 fully live: switch vaults to their
+    /// @notice Action 2: Make OracleV2 fully live: switch vaults to their
     ///         OracleV2 oracles (VaultOracleFactory
     ///         0x40C10f5f6C78d2Afcaa2db85cBF6b7BF9d168dF1
     ///         `getVaultOracleDeployment(vaultId)`).
@@ -161,7 +99,7 @@ contract PayloadIGP145 is PayloadIGPPriceHelpers {
     ///      `getExchangeRateOperate()` / `getExchangeRateLiquidate()` before
     ///      committing. Vaults without an OracleV2 registration are not
     ///      switched; vaults 153-157 and 159 were switched in IGP-142.
-    function action3() internal isActionSkippable(3) {
+    function action2() internal isActionSkippable(2) {
         // T1: updateOracle(address)
         _updateOracleT1(1, 0x646f1676eAb96b2F09eCE84a021ba36893D665a0); // ETH / USDC
         _updateOracleT1(2, 0x1135AEe2779243D484ccC43779472a006b055025); // ETH / USDT
@@ -286,8 +224,8 @@ contract PayloadIGP145 is PayloadIGPPriceHelpers {
         _updateOracleSmart(181, 408); // T3 reUSD / GHO-USDC
     }
 
-    /// @notice Action 4: Restrict max supply and borrow shares on Dex V1s.
-    function action4() internal isActionSkippable(4) {
+    /// @notice Action 3: Restrict max supply and borrow shares on Dex V1s.
+    function action3() internal isActionSkippable(3) {
         uint256[44] memory supplyDexIds_ = [
             uint256(1), 3, 4, 5, 9, 10, 11, 12, 13, 14, 15,
             16, 17, 18, 19, 20, 21, 22, 23, 24, 26, 27,
@@ -304,21 +242,21 @@ contract PayloadIGP145 is PayloadIGPPriceHelpers {
         }
     }
 
-    /// @notice Action 5: Update max center price limits on the lBTC DEXs.
-    function action5() internal isActionSkippable(5) {
+    /// @notice Action 4: Update max center price limits on the lBTC DEXs.
+    function action4() internal isActionSkippable(4) {
         IFluidDex(getDexAddress(17)).updateCenterPriceLimits(100e27, 0.95e27);
         IFluidDex(getDexAddress(30)).updateCenterPriceLimits(100e27, 0.95e27);
     }
 
-    /// @notice Action 6: SOFID-USDC DEX dust limits and Team Multisig DEX auth.
-    function action6() internal isActionSkippable(6) {
+    /// @notice Action 5: SOFID-USDC DEX dust limits and Team Multisig DEX auth.
+    function action5() internal isActionSkippable(5) {
         address dex_ = getDexAddress(SOFID_USDC_DEX_ID);
         setDexDustLimits(dex_, SOFID_ADDRESS, USDC_ADDRESS, true, true);
         DEX_FACTORY.setDexAuth(dex_, TEAM_MULTISIG, true);
     }
 
-    /// @notice Action 7: fSOFID dust limits.
-    function action7() internal isActionSkippable(7) {
+    /// @notice Action 6: fSOFID dust limits.
+    function action6() internal isActionSkippable(6) {
         setSupplyProtocolLimits(
             SupplyProtocolConfig({
                 protocol: getFTokenAddress(SOFID_ADDRESS),
@@ -330,8 +268,8 @@ contract PayloadIGP145 is PayloadIGPPriceHelpers {
         );
     }
 
-    /// @notice Action 8: SOFID vault dust limits and Team Multisig vault auth (vaults 183 to 191).
-    function action8() internal isActionSkippable(8) {
+    /// @notice Action 7: SOFID vault dust limits and Team Multisig vault auth (vaults 183 to 191).
+    function action7() internal isActionSkippable(7) {
         setVaultDustLimits(getVaultAddress(183), VAULT_TYPE.TYPE_1, ETH_ADDRESS, SOFID_ADDRESS);
         setVaultDustLimits(getVaultAddress(184), VAULT_TYPE.TYPE_1, WBTC_ADDRESS, SOFID_ADDRESS);
         setVaultDustLimits(getVaultAddress(185), VAULT_TYPE.TYPE_1, cbBTC_ADDRESS, SOFID_ADDRESS);
@@ -353,55 +291,26 @@ contract PayloadIGP145 is PayloadIGPPriceHelpers {
      * |__________________________________
      */
 
-    /// @dev Action 3 helper: T1 vault oracle switch.
+    /// @dev Action 2 helper: T1 vault oracle switch.
     function _updateOracleT1(uint256 vaultId_, address oracle_) internal {
         IFluidVaultT1(getVaultAddress(vaultId_)).updateOracle(oracle_);
     }
 
-    /// @dev Action 3 helper: T2/T3/T4 vault oracle switch by DeployerFactory nonce.
+    /// @dev Action 2 helper: T2/T3/T4 vault oracle switch by DeployerFactory nonce.
     function _updateOracleSmart(uint256 vaultId_, uint256 nonce_) internal {
         IFluidVault(getVaultAddress(vaultId_)).updateOracle(nonce_);
     }
 
-    /// @dev Supply ($5M base withdrawal) + borrow ($5M base, `maxBorrowLimitInUSD_`
-    ///      max debt ceiling) config at the Liquidity Layer, mode 1, 50% / 6h.
-    function _setLaunchLimitsUSD(
-        address protocol_,
-        address token_,
-        uint256 maxBorrowLimitInUSD_
-    ) internal {
-        setSupplyProtocolLimits(
-            SupplyProtocolConfig({
-                protocol: protocol_,
-                supplyToken: token_,
-                expandPercent: LAUNCH_EXPAND_PERCENT,
-                expandDuration: LAUNCH_EXPAND_DURATION,
-                baseWithdrawalLimitInUSD: LAUNCH_BASE_WITHDRAWAL_LIMIT_USD
-            })
-        );
-        setBorrowProtocolLimits(
-            BorrowProtocolConfig({
-                protocol: protocol_,
-                borrowToken: token_,
-                expandPercent: LAUNCH_EXPAND_PERCENT,
-                expandDuration: LAUNCH_EXPAND_DURATION,
-                baseBorrowLimitInUSD: LAUNCH_BASE_BORROW_LIMIT_USD,
-                maxBorrowLimitInUSD: maxBorrowLimitInUSD_
-            })
-        );
-    }
-
     // --- BEGIN AUTO-GENERATED PRICES (scripts/verify/prepare-prices.ts) ---
-    // fetched: 2026-12-14T13:59:24.375Z, source: coingecko
-    function BTC_USD_PRICE()    public pure override returns (uint256) { return 47_000 * 1e2; }
-    function ETH_USD_PRICE()    public pure override returns (uint256) { return 1_450 * 1e2; }
-    function FLUID_USD_PRICE()  public pure override returns (uint256) { return 0.98 * 1e2; }
+    // fetched: 2026-12-15T13:05:09.880Z, source: coingecko
+    function BTC_USD_PRICE()    public pure override returns (uint256) { return 46_000 * 1e2; }
+    function ETH_USD_PRICE()    public pure override returns (uint256) { return 1_400 * 1e2; }
     function PAXG_USD_PRICE()   public pure override returns (uint256) { return 3_690 * 1e2; }
     function PST_USD_PRICE()    public pure override returns (uint256) { return 1.15 * 1e2; }
     function STABLE_USD_PRICE() public pure override returns (uint256) { return 1 * 1e2; }
     function SUSDAI_USD_PRICE() public pure override returns (uint256) { return 1.13 * 1e2; }
-    function weETH_USD_PRICE()  public pure override returns (uint256) { return 1_610 * 1e2; }
-    function wstETH_USD_PRICE() public pure override returns (uint256) { return 1_820 * 1e2; }
+    function weETH_USD_PRICE()  public pure override returns (uint256) { return 1_560 * 1e2; }
+    function wstETH_USD_PRICE() public pure override returns (uint256) { return 1_750 * 1e2; }
     function XAUT_USD_PRICE()   public pure override returns (uint256) { return 3_690 * 1e2; }
     // --- END AUTO-GENERATED PRICES ---
 }
