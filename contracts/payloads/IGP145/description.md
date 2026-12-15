@@ -1,8 +1,8 @@
-# Transfer the ETH/FLUID Fluid Dex V1 Position, Make OracleV2 Fully Live and Set SOFID Dust Limits
+# Transfer the ETH/FLUID Fluid Dex V1 Position, Make OracleV2 Fully Live, Set SOFID Dust Limits and Approve the SOFID Oracle Config
 
 ## Summary
 
-This proposal transfers the **ETH/FLUID Fluid Dex V1 position** (NFT **#3192**, vault 76) from the Treasury to the Team Multisig and makes **OracleV2** fully live by switching the remaining **119** vaults to their OracleV2 oracles. It also updates center price limits on the lBTC DEXs and sets dust limits for the SOFID protocols.
+This proposal transfers the **ETH/FLUID Fluid Dex V1 position** (NFT **#3192**, vault 76) from the Treasury to the Team Multisig and makes **OracleV2** fully live by switching the remaining **119** vaults to their OracleV2 oracles. It also updates center price limits on the lBTC DEXs sets dust limits for the SOFID protocols and governance-approves the SOFID USD oracle config.
 
 ## Code Changes
 
@@ -158,6 +158,14 @@ Sets dust limits for fSOFID.
 
 Sets dust limits for the SOFID vaults 183 to 191 and gives the Team Multisig vault auth on them.
 
+### Action 7: Governance-Approve the SOFID USD Oracle Config
+
+- **USD oracle (OracleV2)**: [0x643E32D5a39C1B0a483BCF2C5c2c55C4b982ac06](https://etherscan.io/address/0x643E32D5a39C1B0a483BCF2C5c2c55C4b982ac06)
+- **Method**: `setTokenConfigGovernanceApproved(SOFID, true)`
+- **SOFID**: [0x0CB6d03B0aC88A463F67B7Ad99f9f3ec4678092E](https://etherscan.io/address/0x0CB6d03B0aC88A463F67B7Ad99f9f3ec4678092E)
+
+SOFID is the borrow token of vaults 183 to 191. Their OracleV2 oracles are registered on the VaultOracleFactory once SOFID's USD oracle config is governance-approved, and only governance can set that approval. It is in this proposal so the Team Multisig can switch the vaults to those oracles while it still has vault auth on them; IGP-146 removes that auth.
+
 ## Description
 
 The ETH/FLUID Fluid Dex V1 position (NFT #3192) moves to the Team Multisig so the team can adjust the position directly. It can be transferred back to the Treasury once the adjustments are done.
@@ -166,4 +174,4 @@ OracleV2 is already live on 6 Ethereum vaults (IGP-142). Action 2 moves the rema
 
 ## Conclusion
 
-IGP-145 transfers the ETH/FLUID Fluid Dex V1 position (NFT #3192) from the Treasury to the Team Multisig, makes OracleV2 fully live by switching 119 vaults to their OracleV2 oracles, updates center price limits on the lBTC DEXs and sets dust limits for the SOFID protocols.
+IGP-145 transfers the ETH/FLUID Fluid Dex V1 position (NFT #3192) from the Treasury to the Team Multisig, makes OracleV2 fully live by switching 119 vaults to their OracleV2 oracles, updates center price limits on the lBTC DEXs, sets dust limits for the SOFID protocols and governance-approves the SOFID USD oracle config.
