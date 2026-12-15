@@ -7,7 +7,7 @@ import {IFluidVault, IFluidVaultT1} from "../common/interfaces/IFluidVault.sol";
 import {IFluidDex} from "../common/interfaces/IFluidDex.sol";
 
 /// @notice IGP145: Transfer the ETH/FLUID Fluid Dex V1 position, make OracleV2
-///         fully live, Dex V1 and lBTC DEX updates, SOFID dust limits.
+///         fully live, lBTC DEX update, SOFID dust limits.
 ///
 ///         Action 1 transfers the ETH/FLUID Fluid Dex V1 position (NFT 3192,
 ///         vault 76) from the Treasury to the Team Multisig.
@@ -16,11 +16,9 @@ import {IFluidDex} from "../common/interfaces/IFluidDex.sol";
 ///         119 vaults with an OracleV2 oracle registered on the
 ///         VaultOracleFactory to that oracle via `updateOracle`.
 ///
-///         Action 3 restricts max supply and borrow shares on Dex V1s.
+///         Action 3 updates max center price limits on the lBTC DEXs.
 ///
-///         Action 4 updates max center price limits on the lBTC DEXs.
-///
-///         Actions 5 to 7 set dust limits for the SOFID-USDC DEX, fSOFID and
+///         Actions 4 to 6 set dust limits for the SOFID-USDC DEX, fSOFID and
 ///         the SOFID vaults 183 to 191, and give the Team Multisig auth on the
 ///         DEX and the vaults.
 contract PayloadIGP145 is PayloadIGPPriceHelpers {
@@ -42,20 +40,17 @@ contract PayloadIGP145 is PayloadIGPPriceHelpers {
         // Action 2: Make OracleV2 fully live: switch vaults to their OracleV2 oracles.
         action2();
 
-        // Action 3: Restrict max supply and borrow shares on Dex V1s.
+        // Action 3: Update max center price limits on the lBTC DEXs.
         action3();
 
-        // Action 4: Update max center price limits on the lBTC DEXs.
+        // Action 4: SOFID-USDC DEX dust limits and Team Multisig DEX auth.
         action4();
 
-        // Action 5: SOFID-USDC DEX dust limits and Team Multisig DEX auth.
+        // Action 5: fSOFID dust limits.
         action5();
 
-        // Action 6: fSOFID dust limits.
+        // Action 6: SOFID vault dust limits and Team Multisig vault auth (vaults 183 to 191).
         action6();
-
-        // Action 7: SOFID vault dust limits and Team Multisig vault auth (vaults 183 to 191).
-        action7();
     }
 
     function verifyProposal() public view override {}
@@ -224,39 +219,21 @@ contract PayloadIGP145 is PayloadIGPPriceHelpers {
         _updateOracleSmart(181, 408); // T3 reUSD / GHO-USDC
     }
 
-    /// @notice Action 3: Restrict max supply and borrow shares on Dex V1s.
+    /// @notice Action 3: Update max center price limits on the lBTC DEXs.
     function action3() internal isActionSkippable(3) {
-        uint256[44] memory supplyDexIds_ = [
-            uint256(1), 3, 4, 5, 9, 10, 11, 12, 13, 14, 15,
-            16, 17, 18, 19, 20, 21, 22, 23, 24, 26, 27,
-            28, 29, 30, 31, 32, 33, 35, 36, 37, 38, 39,
-            40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50
-        ];
-        for (uint256 i = 0; i < supplyDexIds_.length; i++) {
-            IFluidDex(getDexAddress(supplyDexIds_[i])).updateMaxSupplyShares(1);
-        }
-
-        uint256[9] memory borrowDexIds_ = [uint256(1), 2, 3, 4, 5, 12, 22, 26, 34];
-        for (uint256 i = 0; i < borrowDexIds_.length; i++) {
-            IFluidDex(getDexAddress(borrowDexIds_[i])).updateMaxBorrowShares(1);
-        }
-    }
-
-    /// @notice Action 4: Update max center price limits on the lBTC DEXs.
-    function action4() internal isActionSkippable(4) {
         IFluidDex(getDexAddress(17)).updateCenterPriceLimits(100e27, 0.95e27);
         IFluidDex(getDexAddress(30)).updateCenterPriceLimits(100e27, 0.95e27);
     }
 
-    /// @notice Action 5: SOFID-USDC DEX dust limits and Team Multisig DEX auth.
-    function action5() internal isActionSkippable(5) {
+    /// @notice Action 4: SOFID-USDC DEX dust limits and Team Multisig DEX auth.
+    function action4() internal isActionSkippable(4) {
         address dex_ = getDexAddress(SOFID_USDC_DEX_ID);
         setDexDustLimits(dex_, SOFID_ADDRESS, USDC_ADDRESS, true, true);
         DEX_FACTORY.setDexAuth(dex_, TEAM_MULTISIG, true);
     }
 
-    /// @notice Action 6: fSOFID dust limits.
-    function action6() internal isActionSkippable(6) {
+    /// @notice Action 5: fSOFID dust limits.
+    function action5() internal isActionSkippable(5) {
         setSupplyProtocolLimits(
             SupplyProtocolConfig({
                 protocol: getFTokenAddress(SOFID_ADDRESS),
@@ -268,8 +245,8 @@ contract PayloadIGP145 is PayloadIGPPriceHelpers {
         );
     }
 
-    /// @notice Action 7: SOFID vault dust limits and Team Multisig vault auth (vaults 183 to 191).
-    function action7() internal isActionSkippable(7) {
+    /// @notice Action 6: SOFID vault dust limits and Team Multisig vault auth (vaults 183 to 191).
+    function action6() internal isActionSkippable(6) {
         setVaultDustLimits(getVaultAddress(183), VAULT_TYPE.TYPE_1, ETH_ADDRESS, SOFID_ADDRESS);
         setVaultDustLimits(getVaultAddress(184), VAULT_TYPE.TYPE_1, WBTC_ADDRESS, SOFID_ADDRESS);
         setVaultDustLimits(getVaultAddress(185), VAULT_TYPE.TYPE_1, cbBTC_ADDRESS, SOFID_ADDRESS);

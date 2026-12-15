@@ -13,7 +13,7 @@
  * RedStone feeds the new oracles read with a mock that returns the live answer
  * with `updatedAt = block.timestamp`.
  *
- * Actions 6 and 7 configure SOFID protocols that are not deployed yet. The
+ * Actions 5 and 6 configure SOFID protocols that are not deployed yet. The
  * script deploys fSOFID and vaults 183 to 191, skipping whatever
  * already exists on chain.
  */
@@ -243,7 +243,7 @@ async function executePreviousProposal(provider: JsonRpcProvider): Promise<void>
   }
 }
 
-// SOFID protocols configured by actions 7 and 8 are not deployed on mainnet yet,
+// SOFID protocols configured by actions 5 and 6 are not deployed on mainnet yet,
 // so the simulation deploys them first.
 const LENDING_FACTORY = "0x54B91A0D94cb471F37f949c60F7Fa7935b551D03";
 const VAULT_FACTORY = "0x324c5Dc1fC42c7a4D43d92df1eBA58a54d13Bf2d";
