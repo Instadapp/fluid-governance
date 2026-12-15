@@ -2,7 +2,7 @@
 
 ## Summary
 
-This proposal transfers the **ETH/FLUID Fluid Dex V1 position** (NFT **#3192**, vault 76) from the Treasury to the Team Multisig and makes **OracleV2** fully live by switching the remaining **119** vaults to their OracleV2 oracles. It also restricts Dex V1 shares, updates center price limits on the lBTC DEXs and sets dust limits for the SOFID protocols.
+This proposal transfers the **ETH/FLUID Fluid Dex V1 position** (NFT **#3192**, vault 76) from the Treasury to the Team Multisig and makes **OracleV2** fully live by switching the remaining **119** vaults to their OracleV2 oracles. It also updates center price limits on the lBTC DEXs and sets dust limits for the SOFID protocols.
 
 ## Code Changes
 
@@ -142,23 +142,19 @@ Switches every vault that has an OracleV2 oracle registered on the VaultOracleFa
 | 181 | T3 | reUSD / GHO-USDC | `updateOracle(408)` | [0x2FA6575A3C62Ca1546cB6480a272075F5F95dC14](https://etherscan.io/address/0x2FA6575A3C62Ca1546cB6480a272075F5F95dC14) |
 | 182 | T1 | weETH / ETH | `updateOracle(address)` | [0x1D15D001Ea51AdaC16277D75286D338C005eAdBa](https://etherscan.io/address/0x1D15D001Ea51AdaC16277D75286D338C005eAdBa) |
 
-### Action 3: Restrict Max Supply and Borrow Shares on Dex V1s
-
-Restricts max supply shares and max borrow shares on Dex V1s.
-
-### Action 4: Update Max Center Price Limits on the lBTC DEXs
+### Action 3: Update Max Center Price Limits on the lBTC DEXs
 
 Updates the max center price limits on the lBTC DEXs (DEX 17 and DEX 30).
 
-### Action 5: SOFID-USDC DEX Dust Limits
+### Action 4: SOFID-USDC DEX Dust Limits
 
 Sets dust limits for the SOFID-USDC DEX (DEX 51) and gives the Team Multisig DEX auth on it.
 
-### Action 6: fSOFID Dust Limits
+### Action 5: fSOFID Dust Limits
 
 Sets dust limits for fSOFID.
 
-### Action 7: SOFID Vault Dust Limits
+### Action 6: SOFID Vault Dust Limits
 
 Sets dust limits for the SOFID vaults 183 to 191 and gives the Team Multisig vault auth on them.
 
@@ -170,4 +166,4 @@ OracleV2 is already live on 6 Ethereum vaults (IGP-142). Action 2 moves the rema
 
 ## Conclusion
 
-IGP-145 transfers the ETH/FLUID Fluid Dex V1 position (NFT #3192) from the Treasury to the Team Multisig, makes OracleV2 fully live by switching 119 vaults to their OracleV2 oracles, restricts Dex V1 shares, updates center price limits on the lBTC DEXs and sets dust limits for the SOFID protocols.
+IGP-145 transfers the ETH/FLUID Fluid Dex V1 position (NFT #3192) from the Treasury to the Team Multisig, makes OracleV2 fully live by switching 119 vaults to their OracleV2 oracles, updates center price limits on the lBTC DEXs and sets dust limits for the SOFID protocols.
