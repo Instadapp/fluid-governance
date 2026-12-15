@@ -3,11 +3,13 @@ pragma solidity ^0.8.21;
 pragma experimental ABIEncoderV2;
 
 import {PayloadIGPPriceHelpers} from "../common/pricehelpers.sol";
+import {IFluidDex} from "../common/interfaces/IFluidDex.sol";
 
 /// @notice IGP146: DexV2 and Money Market launch limits, dust debt auth as a
 ///         VaultFactory global auth, removal of the Team Multisig auths on the
-///         SOFID-USDC DEX and the SOFID vaults given in IGP-145, and SOFID
-///         launch limits.
+///         SOFID-USDC DEX and the SOFID vaults given in IGP-145, SOFID
+///         launch limits, and restricted max supply and borrow shares on
+///         Dex V1s.
 contract PayloadIGP146 is PayloadIGPPriceHelpers {
     uint256 public constant PROPOSAL_ID = 146;
 
@@ -50,6 +52,9 @@ contract PayloadIGP146 is PayloadIGPPriceHelpers {
 
         // Action 5: Launch limits for the SOFID protocols.
         action5();
+
+        // Action 6: Restrict max supply and borrow shares on Dex V1s.
+        action6();
     }
 
     function verifyProposal() public view override {}
@@ -118,6 +123,24 @@ contract PayloadIGP146 is PayloadIGPPriceHelpers {
     /// @notice Action 5: Launch limits for the SOFID protocols.
     function action5() internal isActionSkippable(5) {
         // TODO
+    }
+
+    /// @notice Action 6: Restrict max supply and borrow shares on Dex V1s.
+    function action6() internal isActionSkippable(6) {
+        uint256[44] memory supplyDexIds_ = [
+            uint256(1), 3, 4, 5, 9, 10, 11, 12, 13, 14, 15,
+            16, 17, 18, 19, 20, 21, 22, 23, 24, 26, 27,
+            28, 29, 30, 31, 32, 33, 35, 36, 37, 38, 39,
+            40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50
+        ];
+        for (uint256 i = 0; i < supplyDexIds_.length; i++) {
+            IFluidDex(getDexAddress(supplyDexIds_[i])).updateMaxSupplyShares(1);
+        }
+
+        uint256[9] memory borrowDexIds_ = [uint256(1), 2, 3, 4, 5, 12, 22, 26, 34];
+        for (uint256 i = 0; i < borrowDexIds_.length; i++) {
+            IFluidDex(getDexAddress(borrowDexIds_[i])).updateMaxBorrowShares(1);
+        }
     }
 
     /**
