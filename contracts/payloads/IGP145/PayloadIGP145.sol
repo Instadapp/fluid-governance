@@ -7,7 +7,7 @@ import {IFluidVault, IFluidVaultT1} from "../common/interfaces/IFluidVault.sol";
 import {IFluidDex} from "../common/interfaces/IFluidDex.sol";
 
 /// @notice IGP145: Transfer the ETH/FLUID Fluid Dex V1 position, make OracleV2
-///         fully live, lBTC DEX update, SOFID dust limits.
+///         fully live, lBTC DEX update, SOFID dust limits and oracle approval.
 ///
 ///         Action 1 transfers the ETH/FLUID Fluid Dex V1 position (NFT 3192,
 ///         vault 76) from the Treasury to the Team Multisig.
@@ -21,6 +21,8 @@ import {IFluidDex} from "../common/interfaces/IFluidDex.sol";
 ///         Actions 4 to 6 set dust limits for the SOFID-USDC DEX, fSOFID and
 ///         the SOFID vaults 183 to 191, and give the Team Multisig auth on the
 ///         DEX and the vaults.
+///
+///         Action 7 governance-approves the SOFID USD oracle config.
 contract PayloadIGP145 is PayloadIGPPriceHelpers {
     uint256 public constant PROPOSAL_ID = 145;
 
@@ -51,6 +53,9 @@ contract PayloadIGP145 is PayloadIGPPriceHelpers {
 
         // Action 6: SOFID vault dust limits and Team Multisig vault auth (vaults 183 to 191).
         action6();
+
+        // Action 7: Governance-approve the SOFID USD oracle config.
+        action7();
     }
 
     function verifyProposal() public view override {}
@@ -262,6 +267,11 @@ contract PayloadIGP145 is PayloadIGPPriceHelpers {
         }
     }
 
+    /// @notice Action 7: Governance-approve the SOFID USD oracle config.
+    function action7() internal isActionSkippable(7) {
+        USD_ORACLE_V2.setTokenConfigGovernanceApproved(SOFID_ADDRESS, true);
+    }
+
     /**
      * |
      * |     Payload Actions End Here      |
@@ -279,15 +289,15 @@ contract PayloadIGP145 is PayloadIGPPriceHelpers {
     }
 
     // --- BEGIN AUTO-GENERATED PRICES (scripts/verify/prepare-prices.ts) ---
-    // fetched: 2026-12-15T13:05:09.880Z, source: coingecko
-    function BTC_USD_PRICE()    public pure override returns (uint256) { return 46_000 * 1e2; }
-    function ETH_USD_PRICE()    public pure override returns (uint256) { return 1_400 * 1e2; }
+    // fetched: 2026-12-15T20:26:00.986Z, source: coingecko
+    function BTC_USD_PRICE()    public pure override returns (uint256) { return 45_000 * 1e2; }
+    function ETH_USD_PRICE()    public pure override returns (uint256) { return 1_410 * 1e2; }
     function PAXG_USD_PRICE()   public pure override returns (uint256) { return 3_690 * 1e2; }
     function PST_USD_PRICE()    public pure override returns (uint256) { return 1.15 * 1e2; }
     function STABLE_USD_PRICE() public pure override returns (uint256) { return 1 * 1e2; }
     function SUSDAI_USD_PRICE() public pure override returns (uint256) { return 1.13 * 1e2; }
     function weETH_USD_PRICE()  public pure override returns (uint256) { return 1_560 * 1e2; }
-    function wstETH_USD_PRICE() public pure override returns (uint256) { return 1_750 * 1e2; }
+    function wstETH_USD_PRICE() public pure override returns (uint256) { return 1_760 * 1e2; }
     function XAUT_USD_PRICE()   public pure override returns (uint256) { return 3_690 * 1e2; }
     // --- END AUTO-GENERATED PRICES ---
 }
