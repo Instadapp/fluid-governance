@@ -5,7 +5,7 @@
  * through governance (votes, queue, timelock delay, execute) from wherever it
  * is on chain. Once 143 has executed on mainnet, that step is a no-op.
  *
- * IGP-145 action 3 switches vaults to OracleV2 oracles. On T2/T3/T4 vaults
+ * IGP-145 action 2 switches vaults to OracleV2 oracles. On T2/T3/T4 vaults
  * `updateOracle` probes the new oracle's operate and liquidate rates, and the
  * OracleV2 price sources reject stale feed rounds. The simulation warps past
  * the voting period and the timelock delays, so every live feed is stale by
@@ -13,7 +13,7 @@
  * RedStone feeds the new oracles read with a mock that returns the live answer
  * with `updatedAt = block.timestamp`.
  *
- * Actions 7 and 8 configure SOFID protocols that are not deployed yet. The
+ * Actions 6 and 7 configure SOFID protocols that are not deployed yet. The
  * script deploys fSOFID and vaults 183 to 191, skipping whatever
  * already exists on chain.
  */
@@ -55,9 +55,9 @@ const IGP143_RESERVE_FUNDING: { symbol: string; token: string; amount: bigint; h
   },
 ];
 
-// Chainlink / RedStone feeds read by the action 3 oracles (getExchangeRateOperate /
+// Chainlink / RedStone feeds read by the action 2 oracles (getExchangeRateOperate /
 // getExchangeRateLiquidate traced on mainnet).
-const ACTION3_FEEDS: string[] = [
+const ACTION2_FEEDS: string[] = [
   "0x02E1F8d15762047b7a87BA0E5d94B9a0c5b54Ed2",
   "0x0911af228c32458a560853605eF78b129c7DF099",
   "0x3E7d1eAB13ad0104d2750B8863b489D65364e32D",
@@ -109,7 +109,7 @@ function readArtifactBytecode(relativeArtifactPath: string): string {
 async function mockFeeds(provider: JsonRpcProvider): Promise<void> {
   const bytecode = readArtifactBytecode(MOCK_FEED_ARTIFACT);
   const word = (v: bigint) => ethers.toBeHex(v, 32);
-  for (const feed of ACTION3_FEEDS) {
+  for (const feed of ACTION2_FEEDS) {
     const round = FEED_ABI.decodeFunctionResult(
       "latestRoundData",
       await provider.send("eth_call", [{ to: feed, data: FEED_ABI.encodeFunctionData("latestRoundData") }, "latest"]),
