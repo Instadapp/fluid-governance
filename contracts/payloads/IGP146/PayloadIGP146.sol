@@ -130,9 +130,17 @@ contract PayloadIGP146 is PayloadIGPPriceHelpers {
         IFluidDex(getDexAddress(15)).updateMaxSupplyShares(4_500_000 * 1e18);
         IFluidDex(getDexAddress(18)).updateMaxSupplyShares(4_600_000 * 1e18);
 
-        // USDC-ETH, eBTC-cbBTC, LBTC-cbBTC, WBTC-LBTC, USDe-USDtb, GHO-USDe,
-        // syrupUSDC-USDC, syrupUSDT-USDT
-        uint256[8] memory supplyDexIds_ = [uint256(12), 16, 17, 30, 36, 37, 39, 40];
+        // Smart-lending-only DEXes: supply ~$300k each.
+        IFluidDex(getDexAddress(23)).updateMaxSupplyShares(140_000 * 1e18); // USD0-USDC
+        IFluidDex(getDexAddress(24)).updateMaxSupplyShares(140_000 * 1e18); // fxUSD-USDC
+        IFluidDex(getDexAddress(35)).updateMaxSupplyShares(150_000 * 1e18); // iUSD-USDe
+        IFluidDex(getDexAddress(41)).updateMaxSupplyShares(140_000 * 1e18); // USDe-jrUSDe
+        IFluidDex(getDexAddress(42)).updateMaxSupplyShares(140_000 * 1e18); // srUSDe-USDe
+        IFluidDex(getDexAddress(49)).updateMaxSupplyShares(150_000 * 1e18); // USDat-USDC
+
+        // FLUID-ETH (old, paused), USDC-ETH, eBTC-cbBTC, LBTC-cbBTC, WBTC-LBTC,
+        // USDe-USDtb, GHO-USDe, syrupUSDC-USDC, syrupUSDT-USDT
+        uint256[9] memory supplyDexIds_ = [uint256(10), 12, 16, 17, 30, 36, 37, 39, 40];
         for (uint256 i = 0; i < supplyDexIds_.length; i++) {
             IFluidDex(getDexAddress(supplyDexIds_[i])).updateMaxSupplyShares(1);
         }

@@ -52,10 +52,22 @@ Reduced caps:
 
 wstETH-ETH drops 20% on both sides because ETH liquidity is short, and WBTC-cbBTC borrow drops because cbBTC liquidity is short.
 
+Smart-lending-only DEXes (no vault uses them), supply capped at ~$300k each:
+
+| DEX | Pair | Current max | Outstanding | New max |
+| --- | --- | --- | --- | --- |
+| 23 | USD0-USDC | 6M (~$12.7M) | 8.1k (~$17k) | 140k (~$296k) |
+| 24 | fxUSD-USDC | 6M (~$13.0M) | 11.6k (~$25k) | 140k (~$302k) |
+| 35 | iUSD-USDe | 8M (~$16.4M) | 6.7k (~$14k) | 150k (~$307k) |
+| 41 | USDe-jrUSDe | 4.8M (~$10.2M) | 1.3k (~$2.7k) | 140k (~$297k) |
+| 42 | srUSDe-USDe | 4.8M (~$10.2M) | 243 (~$500) | 140k (~$296k) |
+| 49 | USDat-USDC | 4.8M (~$9.7M) | 89 (~$180) | 150k (~$303k) |
+
 Max restricted to `1` wei:
 
 | DEX | Pair | Side | Current max | Outstanding |
 | --- | --- | --- | --- | --- |
+| 10 | FLUID-ETH (old pool, already paused) | Supply | 1.955M | 8.2 |
 | 12 | USDC-ETH | Supply | 500k | 844k (~$0.7M) |
 | 12 | USDC-ETH | Borrow | 500k | 122k (~$0.3M) |
 | 16 | eBTC-cbBTC | Supply | 88 | 25.0 (~$2.2M) |
