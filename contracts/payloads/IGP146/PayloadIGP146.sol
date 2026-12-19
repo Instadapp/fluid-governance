@@ -30,7 +30,7 @@ contract PayloadIGP146 is PayloadIGPPriceHelpers {
     function execute() public virtual override {
         super.execute();
 
-        // Action 1: SOFID-USDC DEX launch limits and removal of the Team Multisig DEX auth.
+        // Action 1: SOFID-USDC DEX supply launch limits, borrow paused, and removal of the Team Multisig DEX auth.
         action1();
 
         // Action 2: SOFID vault launch limits and removal of the Team Multisig vault auth (vaults 183 to 189).
@@ -64,9 +64,10 @@ contract PayloadIGP146 is PayloadIGPPriceHelpers {
      * |__________________________________
      */
 
-    /// @notice Action 1: SOFID-USDC DEX launch limits ($11M base withdrawal,
-    ///         $11M base and max borrow per token) and removal of the Team
-    ///         Multisig DEX auth given in IGP-145.
+    /// @notice Action 1: SOFID-USDC DEX launch limits ($11M base withdrawal per
+    ///         token) and removal of the Team Multisig DEX auth given in
+    ///         IGP-145. The DEX is supply-only, so the dust borrow limits
+    ///         IGP-145 set are max restricted and borrowing is paused.
     function action1() internal isActionSkippable(1) {
         address dex_ = getDexAddress(SOFID_USDC_DEX_ID);
 
@@ -76,12 +77,20 @@ contract PayloadIGP146 is PayloadIGPPriceHelpers {
                 tokenA: SOFID_ADDRESS,
                 tokenB: USDC_ADDRESS,
                 smartCollateral: true,
-                smartDebt: true,
+                smartDebt: false,
                 baseWithdrawalLimitInUSD: SOFID_DEX_LIMIT_USD,
-                baseBorrowLimitInUSD: SOFID_DEX_LIMIT_USD,
-                maxBorrowLimitInUSD: SOFID_DEX_LIMIT_USD
+                baseBorrowLimitInUSD: 0,
+                maxBorrowLimitInUSD: 0
             })
         );
+
+        setBorrowProtocolLimitsPaused(dex_, SOFID_ADDRESS);
+        setBorrowProtocolLimitsPaused(dex_, USDC_ADDRESS);
+
+        address[] memory borrowTokens_ = new address[](2);
+        borrowTokens_[0] = SOFID_ADDRESS;
+        borrowTokens_[1] = USDC_ADDRESS;
+        LIQUIDITY.pauseUserBorrow(dex_, borrowTokens_, true, true);
 
         DEX_FACTORY.setDexAuth(dex_, TEAM_MULTISIG, false);
     }
@@ -90,18 +99,17 @@ contract PayloadIGP146 is PayloadIGPPriceHelpers {
     ///         Multisig vault auth given in IGP-145 (vaults 183 to 189).
     ///         $8M base withdrawal of the collateral; SOFID borrow per vault:
     ///         ETH, cbBTC, wstETH: $8M base / $25M max
-    ///         weETH: $8M base / $12M max
-    ///         PAXG: $4M base / $4M max
-    ///         WBTC, XAUt: $5M base / $10M max
+    ///         WBTC, weETH: $8M base / $12M max
+    ///         XAUt, PAXG: $4M base / $4M max
     ///         The PST (190) and sUSDai (191) vaults stay at dust limits with
     ///         Team Multisig auth until they launch.
     function action2() internal isActionSkippable(2) {
         _setSofidVaultLimitsUSD(183, ETH_ADDRESS, 8_000_000, 25_000_000);
-        _setSofidVaultLimitsUSD(184, WBTC_ADDRESS, 5_000_000, 10_000_000);
+        _setSofidVaultLimitsUSD(184, WBTC_ADDRESS, 8_000_000, 12_000_000);
         _setSofidVaultLimitsUSD(185, cbBTC_ADDRESS, 8_000_000, 25_000_000);
         _setSofidVaultLimitsUSD(186, wstETH_ADDRESS, 8_000_000, 25_000_000);
         _setSofidVaultLimitsUSD(187, weETH_ADDRESS, 8_000_000, 12_000_000);
-        _setSofidVaultLimitsUSD(188, XAUT_ADDRESS, 5_000_000, 10_000_000);
+        _setSofidVaultLimitsUSD(188, XAUT_ADDRESS, 4_000_000, 4_000_000);
         _setSofidVaultLimitsUSD(189, PAXG_ADDRESS, 4_000_000, 4_000_000);
 
         for (uint256 vaultId_ = 183; vaultId_ <= 189; ++vaultId_) {

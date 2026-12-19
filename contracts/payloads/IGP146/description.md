@@ -2,7 +2,7 @@
 
 ## Summary
 
-This proposal sets launch limits for the SOFID protocols ($11M per token on the SOFID-USDC DEX, SOFID borrow limits of up to $25M and $8M base withdrawal on vaults 183 to 189, $8M on fSOFID), removes the Team Multisig auths on the DEX and those vaults given in IGP-145, and sets the SOFID rate curve (4.5% at 85% and 6.5% at 93% utilization). It also reduces Dex V1 caps, including GHO-USDC to ~$15M supply and ~$12M borrow and USDai-USDC to ~$5M supply with matching Liquidity Layer limits, max restricts the supply or borrow side of Dex V1s that are winding down, and sends the monthly $350k grant tranche (150k USDC, 200k USDT) from the Fluid Reserve to the Team Multisig.
+This proposal sets launch limits for the SOFID protocols ($11M supply per token on the supply-only SOFID-USDC DEX, SOFID borrow limits of up to $25M and $8M base withdrawal on vaults 183 to 189, $8M on fSOFID), removes the Team Multisig auths on the DEX and those vaults given in IGP-145, and sets the SOFID rate curve (4.5% at 85% and 6.5% at 93% utilization). It also reduces Dex V1 caps, including GHO-USDC to ~$15M supply and ~$12M borrow and USDai-USDC to ~$5M supply with matching Liquidity Layer limits, max restricts the supply or borrow side of Dex V1s that are winding down, and sends the monthly $350k grant tranche (150k USDC, 200k USDT) from the Fluid Reserve to the Team Multisig.
 
 ## Code Changes
 
@@ -10,14 +10,14 @@ This proposal sets launch limits for the SOFID protocols ($11M per token on the 
 
 - **DEX**: [0xd1DA69Ef7640eCadaE10c4983A747c15c957beEc](https://etherscan.io/address/0xd1DA69Ef7640eCadaE10c4983A747c15c957beEc) (SOFID-USDC, id 51)
 
-Liquidity Layer limits per token (SOFID and USDC), mode with interest, expand 50% over 1h:
+The DEX is supply-only (smart collateral, no smart debt).
 
-| Side | Base withdrawal | Base borrow | Max borrow |
-| --- | --- | --- | --- |
-| Smart collateral | $11M | | |
-| Smart debt | | $11M | $11M |
+| Liquidity Layer limit, per token (SOFID and USDC) | New |
+| --- | --- |
+| Base withdrawal (mode with interest, expand 50% over 1h) | $11M |
+| Borrow | Max restricted to 10 / 20 wei, replacing the dust borrow limits from IGP-145, and borrow and payback paused (`pauseUserBorrow`, as in IGP-144) |
 
-Then removes the Team Multisig DEX auth given in IGP-145. The Team Multisig sets the max supply shares on the DEX before this proposal executes.
+Then removes the Team Multisig DEX auth given in IGP-145. Before this proposal executes, the Team Multisig initializes the DEX's smart collateral and sets its max supply shares.
 
 ### Action 2: SOFID Vault Launch Limits and Team Multisig Auth Removal
 
@@ -26,11 +26,11 @@ Liquidity Layer limits for vaults 183 to 189, mode with interest, expand 50% ove
 | Vault | Collateral | SOFID base borrow | SOFID max borrow |
 | --- | --- | --- | --- |
 | 183 | ETH | $8M | $25M |
-| 184 | WBTC | $5M | $10M |
+| 184 | WBTC | $8M | $12M |
 | 185 | cbBTC | $8M | $25M |
 | 186 | wstETH | $8M | $25M |
 | 187 | weETH | $8M | $12M |
-| 188 | XAUt | $5M | $10M |
+| 188 | XAUt | $4M | $4M |
 | 189 | PAXG | $4M | $4M |
 
 Then removes the Team Multisig vault auth on vaults 183 to 189 given in IGP-145. The PST (190) and sUSDai (191) vaults are not launched yet and keep their IGP-145 dust limits and Team Multisig auth.
@@ -144,7 +144,11 @@ This is the monthly tranche of the $350,000/month grant approved in IGP-139. Amo
 
 ## Description
 
-TODO
+IGP-145 deployed the SOFID protocols at dust limits and gave the Team Multisig auth on the SOFID-USDC DEX and the SOFID vaults to finish their configuration. Actions 1 to 4 open them for launch with their Liquidity Layer limits and the SOFID rate curve, and hand control back to governance by removing those auths. The Team Multisig sets the SOFID-USDC DEX max shares before this proposal executes. The PST and sUSDai SOFID vaults are not launching yet and stay at dust.
+
+Actions 5 and 6 bring Dex V1 caps in line with current use. Caps drop where the Liquidity Layer is short of the borrowed token (ETH, cbBTC) and where pools hold far less than their cap. Pools that are winding down are max restricted. Existing positions stay untouched: LPs can withdraw and borrowers can repay.
+
+Action 7 pays the monthly tranche of the $350,000/month grant approved in IGP-139.
 
 ## Conclusion
 
