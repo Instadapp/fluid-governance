@@ -1,8 +1,8 @@
-# Remove SOFID Team Multisig Auths, Set SOFID Launch Limits and Restrict Dex V1 Shares
+# Remove SOFID Team Multisig Auths, Set SOFID Launch Limits and Rate Curve, and Restrict Dex V1 Shares
 
 ## Summary
 
-This proposal removes the Team Multisig auths on the SOFID-USDC DEX and the SOFID vaults given in IGP-145, sets launch limits for the SOFID protocols ($11M per token on the SOFID-USDC DEX, $8M on fSOFID, $8M base withdrawal and $5M / $10M SOFID borrow on vaults 183 to 191) and reduces or max restricts supply and borrow shares on Dex V1s.
+This proposal removes the Team Multisig auths on the SOFID-USDC DEX and the SOFID vaults 183 to 189 given in IGP-145, sets launch limits for the SOFID protocols ($11M per token on the SOFID-USDC DEX, $8M on fSOFID, $8M base withdrawal and SOFID borrow limits of up to $25M on vaults 183 to 189), reduces or max restricts supply and borrow shares on Dex V1s and sets the SOFID rate curve (4.5% at 85% and 6.5% at 93% utilization).
 
 ## Code Changes
 
@@ -12,7 +12,7 @@ Removes the Team Multisig DEX auth on the SOFID-USDC DEX (DEX 51).
 
 ### Action 2: Remove Team Multisig Vault Auth on the SOFID Vaults
 
-Removes the Team Multisig vault auth on the SOFID vaults 183 to 191.
+Removes the Team Multisig vault auth on the SOFID vaults 183 to 189. The PST (190) and sUSDai (191) vaults are not launched yet and keep their IGP-145 dust limits and Team Multisig auth.
 
 ### Action 3: Launch Limits for the SOFID Protocols
 
@@ -23,21 +23,19 @@ Liquidity Layer limits, mode with interest:
 | SOFID-USDC DEX (51) | Smart collateral | SOFID, USDC | $11M each | | | 50% / 1h |
 | SOFID-USDC DEX (51) | Smart debt | SOFID, USDC | | $11M each | $11M each | 50% / 1h |
 | fSOFID | Supply | SOFID | $8M | | | 50% / 6h |
-| SOFID vaults 183 to 191 | Collateral / debt | see below / SOFID | $8M | $5M | $10M | 50% / 6h |
+| SOFID vaults 183 to 189 | Collateral / debt | see below / SOFID | $8M | see below | see below | 50% / 6h |
 
-| Vault | Collateral |
-| --- | --- |
-| 183 | ETH |
-| 184 | WBTC |
-| 185 | cbBTC |
-| 186 | wstETH |
-| 187 | weETH |
-| 188 | XAUt |
-| 189 | PAXG |
-| 190 | PST |
-| 191 | sUSDai |
+| Vault | Collateral | SOFID base borrow | SOFID max borrow |
+| --- | --- | --- | --- |
+| 183 | ETH | $8M | $25M |
+| 184 | WBTC | $5M | $10M |
+| 185 | cbBTC | $8M | $25M |
+| 186 | wstETH | $8M | $25M |
+| 187 | weETH | $8M | $12M |
+| 188 | XAUt | $5M | $10M |
+| 189 | PAXG | $4M | $4M |
 
-The Team Multisig sets the max supply shares on the DEX before Action 1 removes its DEX auth. Token amounts are sized at SOFID, USDC $1, ETH ~$1,510, wstETH ~$1,880, weETH ~$1,670, BTC ~$46,000, XAUt ~$3,640, PAXG ~$3,630, PST ~$1.15 and sUSDai ~$1.13 (CoinGecko).
+The Team Multisig sets the max supply shares on the DEX before Action 1 removes its DEX auth. Token amounts are sized at SOFID, USDC $1, ETH ~$1,570, wstETH ~$1,960, weETH ~$1,740, BTC ~$47,000, XAUt ~$3,640 and PAXG ~$3,630 (CoinGecko).
 
 ### Action 4: Reduce or Max Restrict Max Supply and Borrow Shares on Dex V1s
 
@@ -71,10 +69,18 @@ Shares are 18-decimal. Values are from on-chain DEX storage at block 26657742 an
 
 To be defined: USDC-USDT (2), GHO-USDC (4) and GHO-sUSDe (33). GHO-USDC and GHO-sUSDe back vaults with a live Merkl GHO campaign until 7 Jan 2027.
 
+### Action 5: SOFID Rate Curve
+
+Replaces SOFID's placeholder curve (20% at 50%, 40% at 80%, 100% at max) on the Liquidity Layer:
+
+| Utilization | 0% | 85% (kink 1) | 93% (kink 2) | 100% |
+| --- | --- | --- | --- | --- |
+| Borrow rate | 0% | 4.5% | 6.5% | 15% |
+
 ## Description
 
 TODO
 
 ## Conclusion
 
-IGP-146 removes the Team Multisig auths on the SOFID-USDC DEX and the SOFID vaults, sets launch limits for the SOFID protocols and reduces or max restricts Dex V1 shares.
+IGP-146 removes the Team Multisig auths on the SOFID-USDC DEX and the SOFID vaults 183 to 189, sets launch limits for the SOFID protocols, reduces or max restricts Dex V1 shares and sets the SOFID rate curve.

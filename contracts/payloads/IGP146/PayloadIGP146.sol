@@ -4,10 +4,12 @@ pragma experimental ABIEncoderV2;
 
 import {PayloadIGPPriceHelpers} from "../common/pricehelpers.sol";
 import {IFluidDex} from "../common/interfaces/IFluidDex.sol";
+import {AdminModuleStructs as FluidLiquidityAdminStructs} from "../common/interfaces/IFluidLiquidity.sol";
 
 /// @notice IGP146: removal of the Team Multisig auths on the SOFID-USDC DEX
 ///         and the SOFID vaults given in IGP-145, SOFID launch limits, and
-///         reduced or max restricted supply and borrow shares on Dex V1s.
+///         reduced or max restricted supply and borrow shares on Dex V1s,
+///         and the SOFID rate curve.
 contract PayloadIGP146 is PayloadIGPPriceHelpers {
     uint256 public constant PROPOSAL_ID = 146;
 
@@ -17,8 +19,6 @@ contract PayloadIGP146 is PayloadIGPPriceHelpers {
     uint256 public constant SOFID_DEX_LIMIT_USD = 11_000_000; // $11M
     uint256 public constant SOFID_FTOKEN_BASE_WITHDRAWAL_USD = 8_000_000; // $8M
     uint256 public constant SOFID_VAULT_BASE_WITHDRAWAL_USD = 8_000_000; // $8M
-    uint256 public constant SOFID_VAULT_BASE_BORROW_USD = 5_000_000; // $5M
-    uint256 public constant SOFID_VAULT_MAX_BORROW_USD = 10_000_000; // $10M
 
     function execute() public virtual override {
         super.execute();
@@ -26,7 +26,7 @@ contract PayloadIGP146 is PayloadIGPPriceHelpers {
         // Action 1: Remove Team Multisig DEX auth on the SOFID-USDC DEX.
         action1();
 
-        // Action 2: Remove Team Multisig vault auth on the SOFID vaults (vaults 183 to 191).
+        // Action 2: Remove Team Multisig vault auth on the SOFID vaults (vaults 183 to 189).
         action2();
 
         // Action 3: Launch limits for the SOFID protocols.
@@ -34,6 +34,9 @@ contract PayloadIGP146 is PayloadIGPPriceHelpers {
 
         // Action 4: Reduce or max restrict max supply and borrow shares on Dex V1s.
         action4();
+
+        // Action 5: SOFID rate curve on the Liquidity Layer.
+        action5();
     }
 
     function verifyProposal() public view override {}
@@ -53,9 +56,11 @@ contract PayloadIGP146 is PayloadIGPPriceHelpers {
         DEX_FACTORY.setDexAuth(getDexAddress(SOFID_USDC_DEX_ID), TEAM_MULTISIG, false);
     }
 
-    /// @notice Action 2: Remove Team Multisig vault auth on the SOFID vaults (vaults 183 to 191).
+    /// @notice Action 2: Remove Team Multisig vault auth on the SOFID vaults (vaults 183 to 189).
+    ///         The PST (190) and sUSDai (191) vaults stay at dust limits with
+    ///         Team Multisig auth until they launch.
     function action2() internal isActionSkippable(2) {
-        for (uint256 vaultId_ = 183; vaultId_ <= 191; ++vaultId_) {
+        for (uint256 vaultId_ = 183; vaultId_ <= 189; ++vaultId_) {
             VAULT_FACTORY_WRAPPER_OWNER.setVaultAuth(getVaultAddress(vaultId_), TEAM_MULTISIG, false);
         }
     }
@@ -64,8 +69,12 @@ contract PayloadIGP146 is PayloadIGPPriceHelpers {
     ///         - SOFID-USDC DEX: $11M base withdrawal per token, $11M base and
     ///           max borrow per token
     ///         - fSOFID: $8M base withdrawal
-    ///         - SOFID vaults 183 to 191: $8M base withdrawal of the collateral,
-    ///           $5M base / $10M max SOFID borrow
+    ///         - SOFID vaults 183 to 189: $8M base withdrawal of the collateral,
+    ///           SOFID borrow per vault:
+    ///           ETH, cbBTC, wstETH: $8M base / $25M max
+    ///           weETH: $8M base / $12M max
+    ///           PAXG: $4M base / $4M max
+    ///           WBTC, XAUt: $5M base / $10M max
     function action3() internal isActionSkippable(3) {
         setDexLimits(
             DexConfig({
@@ -90,15 +99,13 @@ contract PayloadIGP146 is PayloadIGPPriceHelpers {
             })
         );
 
-        _setSofidVaultLimitsUSD(183, ETH_ADDRESS);
-        _setSofidVaultLimitsUSD(184, WBTC_ADDRESS);
-        _setSofidVaultLimitsUSD(185, cbBTC_ADDRESS);
-        _setSofidVaultLimitsUSD(186, wstETH_ADDRESS);
-        _setSofidVaultLimitsUSD(187, weETH_ADDRESS);
-        _setSofidVaultLimitsUSD(188, XAUT_ADDRESS);
-        _setSofidVaultLimitsUSD(189, PAXG_ADDRESS);
-        _setSofidVaultLimitsUSD(190, PST_ADDRESS);
-        _setSofidVaultLimitsUSD(191, SUSDAI_ADDRESS);
+        _setSofidVaultLimitsUSD(183, ETH_ADDRESS, 8_000_000, 25_000_000);
+        _setSofidVaultLimitsUSD(184, WBTC_ADDRESS, 5_000_000, 10_000_000);
+        _setSofidVaultLimitsUSD(185, cbBTC_ADDRESS, 8_000_000, 25_000_000);
+        _setSofidVaultLimitsUSD(186, wstETH_ADDRESS, 8_000_000, 25_000_000);
+        _setSofidVaultLimitsUSD(187, weETH_ADDRESS, 8_000_000, 12_000_000);
+        _setSofidVaultLimitsUSD(188, XAUT_ADDRESS, 5_000_000, 10_000_000);
+        _setSofidVaultLimitsUSD(189, PAXG_ADDRESS, 4_000_000, 4_000_000);
     }
 
     /// @notice Action 4: Reduce max supply and borrow shares on Dex V1s, and
@@ -132,12 +139,34 @@ contract PayloadIGP146 is PayloadIGPPriceHelpers {
         //       yet; GHO-sUSDe and GHO-USDC carry a live Merkl GHO campaign.
     }
 
+    /// @notice Action 5: SOFID rate curve: 0% at 0, 4.5% at the 85% kink,
+    ///         6.5% at the 93% kink, 15% at 100% utilization.
+    function action5() internal isActionSkippable(5) {
+        FluidLiquidityAdminStructs.RateDataV2Params[]
+            memory params_ = new FluidLiquidityAdminStructs.RateDataV2Params[](1);
+        params_[0] = FluidLiquidityAdminStructs.RateDataV2Params({
+            token: SOFID_ADDRESS,
+            kink1: 85 * 1e2,
+            kink2: 93 * 1e2,
+            rateAtUtilizationZero: 0,
+            rateAtUtilizationKink1: 4.5 * 1e2,
+            rateAtUtilizationKink2: 6.5 * 1e2,
+            rateAtUtilizationMax: 15 * 1e2
+        });
+        LIQUIDITY.updateRateDataV2s(params_);
+    }
+
     /**
      * |
      * |     Payload Actions End Here      |
      * |__________________________________
      */
-    function _setSofidVaultLimitsUSD(uint256 vaultId_, address supplyToken_) internal {
+    function _setSofidVaultLimitsUSD(
+        uint256 vaultId_,
+        address supplyToken_,
+        uint256 baseBorrowLimitInUSD_,
+        uint256 maxBorrowLimitInUSD_
+    ) internal {
         setVaultLimits(
             VaultConfig({
                 vault: getVaultAddress(vaultId_),
@@ -145,22 +174,20 @@ contract PayloadIGP146 is PayloadIGPPriceHelpers {
                 supplyToken: supplyToken_,
                 borrowToken: SOFID_ADDRESS,
                 baseWithdrawalLimitInUSD: SOFID_VAULT_BASE_WITHDRAWAL_USD,
-                baseBorrowLimitInUSD: SOFID_VAULT_BASE_BORROW_USD,
-                maxBorrowLimitInUSD: SOFID_VAULT_MAX_BORROW_USD
+                baseBorrowLimitInUSD: baseBorrowLimitInUSD_,
+                maxBorrowLimitInUSD: maxBorrowLimitInUSD_
             })
         );
     }
 
     // --- BEGIN AUTO-GENERATED PRICES (scripts/verify/prepare-prices.ts) ---
-    // fetched: 2026-12-18T16:56:43.388Z, source: coingecko
-    function BTC_USD_PRICE()    public pure override returns (uint256) { return 46_000 * 1e2; }
-    function ETH_USD_PRICE()    public pure override returns (uint256) { return 1_510 * 1e2; }
+    // fetched: 2026-12-19T07:19:16.037Z, source: coingecko
+    function BTC_USD_PRICE()    public pure override returns (uint256) { return 47_000 * 1e2; }
+    function ETH_USD_PRICE()    public pure override returns (uint256) { return 1_570 * 1e2; }
     function PAXG_USD_PRICE()   public pure override returns (uint256) { return 3_630 * 1e2; }
-    function PST_USD_PRICE()    public pure override returns (uint256) { return 1.15 * 1e2; }
     function STABLE_USD_PRICE() public pure override returns (uint256) { return 1 * 1e2; }
-    function SUSDAI_USD_PRICE() public pure override returns (uint256) { return 1.13 * 1e2; }
-    function weETH_USD_PRICE()  public pure override returns (uint256) { return 1_670 * 1e2; }
-    function wstETH_USD_PRICE() public pure override returns (uint256) { return 1_880 * 1e2; }
+    function weETH_USD_PRICE()  public pure override returns (uint256) { return 1_740 * 1e2; }
+    function wstETH_USD_PRICE() public pure override returns (uint256) { return 1_960 * 1e2; }
     function XAUT_USD_PRICE()   public pure override returns (uint256) { return 3_640 * 1e2; }
     // --- END AUTO-GENERATED PRICES ---
 }
