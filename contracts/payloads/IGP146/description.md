@@ -2,7 +2,7 @@
 
 ## Summary
 
-This proposal sets launch limits for the SOFID protocols ($11M supply per token on the supply-only SOFID-USDC DEX, SOFID borrow limits of up to $25M and $8M base withdrawal on vaults 183 to 189, $8M on fSOFID), removes the Team Multisig auths on the DEX and those vaults given in IGP-145, and sets the SOFID rate curve (4.5% at 85% and 6.5% at 93% utilization). It also reduces Dex V1 caps, including GHO-USDC to ~$15M supply and ~$12M borrow and USDai-USDC to ~$5M supply with matching Liquidity Layer limits, max restricts the supply or borrow side of Dex V1s that are winding down, and sends the monthly $350k grant tranche (150k USDC, 200k USDT) from the Fluid Reserve to the Team Multisig.
+This proposal sets launch limits for the SOFID protocols ($11M supply per token on the supply-only SOFID-USDC DEX, SOFID borrow limits of up to $25M and $8M base withdrawal on vaults 183 to 189, $8M on fSOFID), removes the Team Multisig auths on the DEX and those vaults given in IGP-145, and sets the SOFID rate curve (4.5% at 85% and 6.5% at 93% utilization). It also reduces Dex V1 caps, including USDC-USDT to ~$30M borrow, GHO-USDC to ~$15M supply and ~$12M borrow and USDai-USDC to ~$5M supply with matching Liquidity Layer limits, max restricts the supply or borrow side of Dex V1s that are winding down, and sends the monthly $350k grant tranche (150k USDC, 200k USDT) from the Fluid Reserve to the Team Multisig.
 
 ## Code Changes
 
@@ -77,6 +77,23 @@ Smart-lending-only DEXes (no vault uses them), supply capped at ~$300k each:
 | 42 | srUSDe-USDe | 4.8M (~$10.2M) | 243 (~$500) | 140k (~$296k) |
 | 49 | USDat-USDC | 4.8M (~$9.7M) | 89 (~$180) | 150k (~$303k) |
 
+#### USDC-USDT DEX (2): Cap and Liquidity Layer Limits
+
+- **DEX**: [0x667701e51B4D1Ca244F17C78F7aB8744B4C99F9B](https://etherscan.io/address/0x667701e51B4D1Ca244F17C78F7aB8744B4C99F9B) (USDC-USDT, id 2, smart debt only)
+
+| Parameter | Current | Outstanding | New |
+| --- | --- | --- | --- |
+| Max borrow shares | 20M (~$45.8M) | 19.57M (~$44.8M) | 13.1M (~$30.0M) |
+
+Liquidity Layer borrow limits for the DEX, per token (USDC and USDT), mode with interest, expand 50% over 1h:
+
+| Limit | Current (USDC / USDT) | New |
+| --- | --- | --- |
+| Base borrow | ~$43.86M / ~$43.58M | $20M |
+| Max borrow | ~$131.54M / ~$130.81M | $40M |
+
+Outstanding debt (~$44.8M: 32.2M USDC, 12.6M USDT) is above the new cap, so new borrowing through the DEX is blocked until debt falls under ~$30M. Existing positions can still repay and be liquidated. The max borrow leaves room for a fully one-sided pool at the cap. Share value ($2.289 per borrow share) and usage are from the Fluid API on 19 Dec 2026.
+
 #### GHO-USDC DEX (4): Caps and Liquidity Layer Limits
 
 - **DEX**: [0xdE632C3a214D5f14C1d8ddF0b92F8BCd188fee45](https://etherscan.io/address/0xdE632C3a214D5f14C1d8ddF0b92F8BCd188fee45) (GHO-USDC, id 4)
@@ -128,7 +145,7 @@ Max supply or borrow shares set to `1` wei:
 
 Shares are 18-decimal. Values are from on-chain DEX storage at block 26657742 and Fluid API share prices on 18 Dec 2026. Where the new max is below outstanding (wstETH-ETH, ETH-osETH and the max restricted DEXes), new supply or borrow is blocked until shares fall under the cap. Existing LPs can still withdraw and debt can still be repaid.
 
-GHO-sUSDe (33) is the collateral of vault 125, so the vault takes no new collateral after this action. USDC-USDT (2) is left unchanged.
+GHO-sUSDe (33) is the collateral of vault 125, so the vault takes no new collateral after this action.
 
 ### Action 7: Send the Monthly Grant
 
@@ -152,4 +169,4 @@ Action 7 pays the monthly tranche of the $350,000/month grant approved in IGP-13
 
 ## Conclusion
 
-IGP-146 launches the SOFID-USDC DEX, the SOFID vaults 183 to 189 and fSOFID with their launch limits, removes the Team Multisig auths on the DEX and those vaults, sets the SOFID rate curve, reduces Dex V1 caps with matching Liquidity Layer limits on GHO-USDC and USDai-USDC, max restricts Dex V1s that are winding down, and sends the monthly grant tranche to the Team Multisig.
+IGP-146 launches the SOFID-USDC DEX, the SOFID vaults 183 to 189 and fSOFID with their launch limits, removes the Team Multisig auths on the DEX and those vaults, sets the SOFID rate curve, reduces Dex V1 caps with matching Liquidity Layer limits on USDC-USDT, GHO-USDC and USDai-USDC, max restricts Dex V1s that are winding down, and sends the monthly grant tranche to the Team Multisig.

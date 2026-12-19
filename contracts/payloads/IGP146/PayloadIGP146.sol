@@ -10,12 +10,13 @@ import {IFluidReserveContractV2} from "../common/interfaces/IFluidReserveContrac
 /// @notice IGP146: SOFID launch limits for the SOFID-USDC DEX, vaults 183 to
 ///         189 and fSOFID, with removal of the Team Multisig auths given in
 ///         IGP-145, the SOFID rate curve, reduced Dex V1 caps (with Liquidity Layer
-///         limits for GHO-USDC and USDai-USDC), max restricted Dex V1s, and the
+///         limits for USDC-USDT, GHO-USDC and USDai-USDC), max restricted Dex V1s, and the
 ///         monthly grant to the Team Multisig.
 contract PayloadIGP146 is PayloadIGPPriceHelpers {
     uint256 public constant PROPOSAL_ID = 146;
 
     uint256 public constant SOFID_USDC_DEX_ID = 51;
+    uint256 public constant USDC_USDT_DEX_ID = 2;
     uint256 public constant GHO_USDC_DEX_ID = 4;
     uint256 public constant USDAI_USDC_DEX_ID = 47;
 
@@ -42,7 +43,7 @@ contract PayloadIGP146 is PayloadIGPPriceHelpers {
         // Action 4: SOFID rate curve on the Liquidity Layer.
         action4();
 
-        // Action 5: Reduce Dex V1 caps, with Liquidity Layer limits for GHO-USDC and USDai-USDC.
+        // Action 5: Reduce Dex V1 caps, with Liquidity Layer limits for USDC-USDT, GHO-USDC and USDai-USDC.
         action5();
 
         // Action 6: Max restrict Dex V1s.
@@ -147,8 +148,8 @@ contract PayloadIGP146 is PayloadIGPPriceHelpers {
         LIQUIDITY.updateRateDataV2s(params_);
     }
 
-    /// @notice Action 5: Reduce max supply and borrow shares on Dex V1s. GHO-USDC
-    ///         and USDai-USDC also get matching Liquidity Layer limits.
+    /// @notice Action 5: Reduce max supply and borrow shares on Dex V1s. USDC-USDT,
+    ///         GHO-USDC and USDai-USDC also get matching Liquidity Layer limits.
     function action5() internal isActionSkippable(5) {
         // wstETH-ETH: -20% on both sides, short on ETH liquidity.
         IFluidDex(getDexAddress(1)).updateMaxSupplyShares(7_200 * 1e18);
@@ -171,6 +172,23 @@ contract PayloadIGP146 is PayloadIGPPriceHelpers {
         IFluidDex(getDexAddress(41)).updateMaxSupplyShares(140_000 * 1e18); // USDe-jrUSDe
         IFluidDex(getDexAddress(42)).updateMaxSupplyShares(140_000 * 1e18); // srUSDe-USDe
         IFluidDex(getDexAddress(49)).updateMaxSupplyShares(150_000 * 1e18); // USDat-USDC
+
+        // USDC-USDT (borrow-only): ~$30M borrow; per token $20M base borrow,
+        // $40M max borrow.
+        address usdcUsdtDex_ = getDexAddress(USDC_USDT_DEX_ID);
+        IFluidDex(usdcUsdtDex_).updateMaxBorrowShares(13_100_000 * 1e18);
+        setDexLimits(
+            DexConfig({
+                dex: usdcUsdtDex_,
+                tokenA: USDC_ADDRESS,
+                tokenB: USDT_ADDRESS,
+                smartCollateral: false,
+                smartDebt: true,
+                baseWithdrawalLimitInUSD: 0,
+                baseBorrowLimitInUSD: 20_000_000,
+                maxBorrowLimitInUSD: 40_000_000
+            })
+        );
 
         // GHO-USDC: ~$15M supply / ~$12M borrow; per token $8M base withdrawal,
         // $7M base borrow, $14M max borrow.
