@@ -1,8 +1,8 @@
-# Remove SOFID Team Multisig Auths, Set SOFID Launch Limits and Rate Curve, and Restrict Dex V1 Shares
+# Remove SOFID Team Multisig Auths, Set SOFID Launch Limits and Rate Curve, Restrict Dex V1 Shares and Reduce GHO-USDC Limits
 
 ## Summary
 
-This proposal removes the Team Multisig auths on the SOFID-USDC DEX and the SOFID vaults 183 to 189 given in IGP-145, sets launch limits for the SOFID protocols ($11M per token on the SOFID-USDC DEX, $8M on fSOFID, $8M base withdrawal and SOFID borrow limits of up to $25M on vaults 183 to 189), reduces or max restricts supply and borrow shares on Dex V1s and sets the SOFID rate curve (4.5% at 85% and 6.5% at 93% utilization).
+This proposal removes the Team Multisig auths on the SOFID-USDC DEX and the SOFID vaults 183 to 189 given in IGP-145, sets launch limits for the SOFID protocols ($11M per token on the SOFID-USDC DEX, $8M on fSOFID, $8M base withdrawal and SOFID borrow limits of up to $25M on vaults 183 to 189), reduces or max restricts supply and borrow shares on Dex V1s, sets the SOFID rate curve (4.5% at 85% and 6.5% at 93% utilization) and reduces the GHO-USDC DEX caps to ~$15M supply and ~$12M borrow with matching Liquidity Layer limits.
 
 ## Code Changes
 
@@ -56,6 +56,8 @@ Max restricted to `1` wei:
 
 | DEX | Pair | Side | Current max | Outstanding |
 | --- | --- | --- | --- | --- |
+| 12 | USDC-ETH | Supply | 500k | 844k (~$0.7M) |
+| 12 | USDC-ETH | Borrow | 500k | 122k (~$0.3M) |
 | 16 | eBTC-cbBTC | Supply | 88 | 25.0 (~$2.2M) |
 | 17 | LBTC-cbBTC | Supply | 160 | 5.0 (~$0.5M) |
 | 30 | WBTC-LBTC | Supply | 88 | 10.3 (~$0.9M) |
@@ -67,7 +69,7 @@ Max restricted to `1` wei:
 
 Shares are 18-decimal. Values are from on-chain DEX storage at block 26657742 and Fluid API share prices on 18 Dec 2026. Where the new max is below outstanding (wstETH-ETH, ETH-osETH and the max restricted DEXes), new supply or borrow is blocked until shares fall under the cap. Existing LPs can still withdraw and debt can still be repaid.
 
-To be defined: USDC-USDT (2), GHO-USDC (4) and GHO-sUSDe (33). GHO-USDC and GHO-sUSDe back vaults with a live Merkl GHO campaign until 7 Jan 2027.
+To be defined: USDC-USDT (2) and GHO-sUSDe (33). GHO-sUSDe backs a vault with a live Merkl GHO campaign until 7 Jan 2027. GHO-USDC (4) is covered in Action 6.
 
 ### Action 5: SOFID Rate Curve
 
@@ -77,10 +79,29 @@ Replaces SOFID's placeholder curve (20% at 50%, 40% at 80%, 100% at max) on the 
 | --- | --- | --- | --- | --- |
 | Borrow rate | 0% | 4.5% | 6.5% | 15% |
 
+### Action 6: Reduce GHO-USDC DEX Caps and Liquidity Layer Limits
+
+- **DEX**: [0xdE632C3a214D5f14C1d8ddF0b92F8BCd188fee45](https://etherscan.io/address/0xdE632C3a214D5f14C1d8ddF0b92F8BCd188fee45) (GHO-USDC, id 4)
+
+| Parameter | Current | Outstanding | New |
+| --- | --- | --- | --- |
+| Max supply shares | 8.64M (~$19.6M) | 3.12M (~$7.05M) | 6.6M (~$14.9M) |
+| Max borrow shares | 21.6M (~$49.8M) | 2.86M (~$6.60M) | 5.2M (~$12.0M) |
+
+Liquidity Layer limits for the DEX, per token (GHO and USDC), mode with interest, expand 50% over 1h:
+
+| Limit | Current (GHO / USDC) | New |
+| --- | --- | --- |
+| Base withdrawal | ~$11.85M / ~$11.76M | $7M |
+| Base borrow | ~$23.98M / ~$23.67M | $7M |
+| Max borrow | ~$53.25M / ~$52.57M | $15M |
+
+The new limits follow the Dex V1 sizing rule: base limits near half the cap, so that one 50% expansion covers a fully one-sided pool, and a max borrow ~25% above the borrow cap. Current usage stays below the new base limits (1.88M GHO and 5.17M USDC supplied, 4.84M GHO and 1.76M USDC borrowed). Share values ($2.264 per supply share, $2.304 per borrow share) and usage are from the Fluid API on 19 Dec 2026.
+
 ## Description
 
 TODO
 
 ## Conclusion
 
-IGP-146 removes the Team Multisig auths on the SOFID-USDC DEX and the SOFID vaults 183 to 189, sets launch limits for the SOFID protocols, reduces or max restricts Dex V1 shares and sets the SOFID rate curve.
+IGP-146 removes the Team Multisig auths on the SOFID-USDC DEX and the SOFID vaults 183 to 189, sets launch limits for the SOFID protocols, reduces or max restricts Dex V1 shares, sets the SOFID rate curve and reduces the GHO-USDC DEX caps and Liquidity Layer limits.

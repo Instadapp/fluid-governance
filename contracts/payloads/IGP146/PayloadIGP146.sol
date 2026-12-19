@@ -9,11 +9,13 @@ import {AdminModuleStructs as FluidLiquidityAdminStructs} from "../common/interf
 /// @notice IGP146: removal of the Team Multisig auths on the SOFID-USDC DEX
 ///         and the SOFID vaults given in IGP-145, SOFID launch limits, and
 ///         reduced or max restricted supply and borrow shares on Dex V1s,
-///         and the SOFID rate curve.
+///         the SOFID rate curve, and reduced GHO-USDC DEX caps and Liquidity
+///         Layer limits.
 contract PayloadIGP146 is PayloadIGPPriceHelpers {
     uint256 public constant PROPOSAL_ID = 146;
 
     uint256 public constant SOFID_USDC_DEX_ID = 51;
+    uint256 public constant GHO_USDC_DEX_ID = 4;
 
     // --- Action 3 ---
     uint256 public constant SOFID_DEX_LIMIT_USD = 11_000_000; // $11M
@@ -37,6 +39,9 @@ contract PayloadIGP146 is PayloadIGPPriceHelpers {
 
         // Action 5: SOFID rate curve on the Liquidity Layer.
         action5();
+
+        // Action 6: Reduce GHO-USDC DEX caps and Liquidity Layer limits.
+        action6();
     }
 
     function verifyProposal() public view override {}
@@ -125,18 +130,19 @@ contract PayloadIGP146 is PayloadIGPPriceHelpers {
         IFluidDex(getDexAddress(15)).updateMaxSupplyShares(4_500_000 * 1e18);
         IFluidDex(getDexAddress(18)).updateMaxSupplyShares(4_600_000 * 1e18);
 
-        // eBTC-cbBTC, LBTC-cbBTC, WBTC-LBTC, USDe-USDtb, GHO-USDe,
+        // USDC-ETH, eBTC-cbBTC, LBTC-cbBTC, WBTC-LBTC, USDe-USDtb, GHO-USDe,
         // syrupUSDC-USDC, syrupUSDT-USDT
-        uint256[7] memory supplyDexIds_ = [uint256(16), 17, 30, 36, 37, 39, 40];
+        uint256[8] memory supplyDexIds_ = [uint256(12), 16, 17, 30, 36, 37, 39, 40];
         for (uint256 i = 0; i < supplyDexIds_.length; i++) {
             IFluidDex(getDexAddress(supplyDexIds_[i])).updateMaxSupplyShares(1);
         }
 
-        // USDC-USDT concentrated
+        // USDC-ETH, USDC-USDT concentrated
+        IFluidDex(getDexAddress(12)).updateMaxBorrowShares(1);
         IFluidDex(getDexAddress(34)).updateMaxBorrowShares(1);
 
-        // TODO: USDC-USDT (2), GHO-USDC (4) and GHO-sUSDe (33) caps not decided
-        //       yet; GHO-sUSDe and GHO-USDC carry a live Merkl GHO campaign.
+        // TODO: USDC-USDT (2) and GHO-sUSDe (33) caps not decided yet;
+        //       GHO-sUSDe carries a live Merkl GHO campaign.
     }
 
     /// @notice Action 5: SOFID rate curve: 0% at 0, 4.5% at the 85% kink,
@@ -154,6 +160,29 @@ contract PayloadIGP146 is PayloadIGPPriceHelpers {
             rateAtUtilizationMax: 15 * 1e2
         });
         LIQUIDITY.updateRateDataV2s(params_);
+    }
+
+    /// @notice Action 6: Reduce the GHO-USDC DEX (4) caps to ~$15M supply and
+    ///         ~$12M borrow, and its Liquidity Layer limits per token to $7M
+    ///         base withdrawal, $7M base borrow and $15M max borrow.
+    function action6() internal isActionSkippable(6) {
+        address dex_ = getDexAddress(GHO_USDC_DEX_ID);
+
+        IFluidDex(dex_).updateMaxSupplyShares(6_600_000 * 1e18);
+        IFluidDex(dex_).updateMaxBorrowShares(5_200_000 * 1e18);
+
+        setDexLimits(
+            DexConfig({
+                dex: dex_,
+                tokenA: GHO_ADDRESS,
+                tokenB: USDC_ADDRESS,
+                smartCollateral: true,
+                smartDebt: true,
+                baseWithdrawalLimitInUSD: 7_000_000,
+                baseBorrowLimitInUSD: 7_000_000,
+                maxBorrowLimitInUSD: 15_000_000
+            })
+        );
     }
 
     /**
