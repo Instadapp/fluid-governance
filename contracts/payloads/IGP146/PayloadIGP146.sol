@@ -5,11 +5,13 @@ pragma experimental ABIEncoderV2;
 import {PayloadIGPPriceHelpers} from "../common/pricehelpers.sol";
 import {IFluidDex} from "../common/interfaces/IFluidDex.sol";
 import {AdminModuleStructs as FluidLiquidityAdminStructs} from "../common/interfaces/IFluidLiquidity.sol";
+import {IFluidReserveContractV2} from "../common/interfaces/IFluidReserveContract.sol";
 
 /// @notice IGP146: SOFID launch limits for the SOFID-USDC DEX, vaults 183 to
 ///         189 and fSOFID, with removal of the Team Multisig auths given in
 ///         IGP-145, the SOFID rate curve, reduced Dex V1 caps (with Liquidity Layer
-///         limits for GHO-USDC and USDai-USDC), and max restricted Dex V1s.
+///         limits for GHO-USDC and USDai-USDC), max restricted Dex V1s, and the
+///         monthly grant to the Team Multisig.
 contract PayloadIGP146 is PayloadIGPPriceHelpers {
     uint256 public constant PROPOSAL_ID = 146;
 
@@ -20,6 +22,10 @@ contract PayloadIGP146 is PayloadIGPPriceHelpers {
     uint256 public constant SOFID_DEX_LIMIT_USD = 11_000_000; // $11M
     uint256 public constant SOFID_FTOKEN_BASE_WITHDRAWAL_USD = 8_000_000; // $8M
     uint256 public constant SOFID_VAULT_BASE_WITHDRAWAL_USD = 8_000_000; // $8M
+
+    /// @notice Monthly tranche of the $350,000/month grant (IGP-139), in stablecoins.
+    uint256 public constant MONTHLY_GRANT_USDC = 150_000 * 1e6;
+    uint256 public constant MONTHLY_GRANT_USDT = 200_000 * 1e6;
 
     function execute() public virtual override {
         super.execute();
@@ -41,6 +47,9 @@ contract PayloadIGP146 is PayloadIGPPriceHelpers {
 
         // Action 6: Max restrict Dex V1s.
         action6();
+
+        // Action 7: Send the monthly grant from the Fluid Reserve to the Team Multisig.
+        action7();
     }
 
     function verifyProposal() public view override {}
@@ -202,6 +211,28 @@ contract PayloadIGP146 is PayloadIGPPriceHelpers {
         // USDC-ETH, USDC-USDT concentrated
         IFluidDex(getDexAddress(12)).updateMaxBorrowShares(1);
         IFluidDex(getDexAddress(34)).updateMaxBorrowShares(1);
+    }
+
+    /// @notice Action 7: Transfer the monthly tranche of the $350,000/month
+    ///         grant from the Fluid Reserve to the Team Multisig.
+    /// @dev IGP-143 Action 4 pattern without `collectRevenue`: the Reserve
+    ///      already holds enough USDC and USDT.
+    function action7() internal isActionSkippable(7) {
+        address[] memory tokens_ = new address[](2);
+        uint256[] memory amounts_ = new uint256[](2);
+
+        tokens_[0] = USDC_ADDRESS;
+        amounts_[0] = MONTHLY_GRANT_USDC;
+
+        tokens_[1] = USDT_ADDRESS;
+        amounts_[1] = MONTHLY_GRANT_USDT;
+
+        IFluidReserveContractV2(address(FLUID_RESERVE)).withdrawFunds(
+            tokens_,
+            amounts_,
+            TEAM_MULTISIG,
+            "FOUNDATION GRANT"
+        );
     }
 
     /**

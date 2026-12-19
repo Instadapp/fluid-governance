@@ -1,8 +1,8 @@
-# Launch SOFID Protocols, Set the SOFID Rate Curve, Reduce and Max Restrict Dex V1 Caps
+# Launch SOFID Protocols, Set the SOFID Rate Curve, Reduce and Max Restrict Dex V1 Caps, Send the Monthly Grant
 
 ## Summary
 
-This proposal sets launch limits for the SOFID protocols ($11M per token on the SOFID-USDC DEX, SOFID borrow limits of up to $25M and $8M base withdrawal on vaults 183 to 189, $8M on fSOFID), removes the Team Multisig auths on the DEX and those vaults given in IGP-145, and sets the SOFID rate curve (4.5% at 85% and 6.5% at 93% utilization). It also reduces Dex V1 caps, including GHO-USDC to ~$15M supply and ~$12M borrow and USDai-USDC to ~$5M supply with matching Liquidity Layer limits, and max restricts the supply or borrow side of Dex V1s that are winding down.
+This proposal sets launch limits for the SOFID protocols ($11M per token on the SOFID-USDC DEX, SOFID borrow limits of up to $25M and $8M base withdrawal on vaults 183 to 189, $8M on fSOFID), removes the Team Multisig auths on the DEX and those vaults given in IGP-145, and sets the SOFID rate curve (4.5% at 85% and 6.5% at 93% utilization). It also reduces Dex V1 caps, including GHO-USDC to ~$15M supply and ~$12M borrow and USDai-USDC to ~$5M supply with matching Liquidity Layer limits, max restricts the supply or borrow side of Dex V1s that are winding down, and sends the monthly $350k grant tranche (150k USDC, 200k USDT) from the Fluid Reserve to the Team Multisig.
 
 ## Code Changes
 
@@ -130,10 +130,22 @@ Shares are 18-decimal. Values are from on-chain DEX storage at block 26657742 an
 
 GHO-sUSDe (33) is the collateral of vault 125, so the vault takes no new collateral after this action. USDC-USDT (2) is left unchanged.
 
+### Action 7: Send the Monthly Grant
+
+`withdrawFunds` from the Fluid Reserve [0x264786EF916af64a1DB19F513F24a3681734ce92](https://etherscan.io/address/0x264786EF916af64a1DB19F513F24a3681734ce92) to the Team Multisig `0x4F6F977aCDD1177DCD81aB83074855EcB9C2D49e`, memo "FOUNDATION GRANT":
+
+| Token | Amount | ~USD |
+| --- | --- | --- |
+| USDC | 150,000 | ~$150k |
+| USDT | 200,000 | ~$200k |
+| **Total** | | **~$350k** |
+
+This is the monthly tranche of the $350,000/month grant approved in IGP-139. Amounts are fixed in token terms. The Reserve already holds enough USDC and USDT (~162.4k USDC and ~276.7k USDT on 19 Dec 2026), so no revenue is collected. It holds too little GHO this month, so the tranche is paid in USDC and USDT only.
+
 ## Description
 
 TODO
 
 ## Conclusion
 
-IGP-146 launches the SOFID-USDC DEX, the SOFID vaults 183 to 189 and fSOFID with their launch limits, removes the Team Multisig auths on the DEX and those vaults, sets the SOFID rate curve, reduces Dex V1 caps with matching Liquidity Layer limits on GHO-USDC and USDai-USDC, and max restricts Dex V1s that are winding down.
+IGP-146 launches the SOFID-USDC DEX, the SOFID vaults 183 to 189 and fSOFID with their launch limits, removes the Team Multisig auths on the DEX and those vaults, sets the SOFID rate curve, reduces Dex V1 caps with matching Liquidity Layer limits on GHO-USDC and USDai-USDC, max restricts Dex V1s that are winding down, and sends the monthly grant tranche to the Team Multisig.
