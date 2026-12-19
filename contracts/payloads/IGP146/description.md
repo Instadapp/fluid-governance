@@ -92,11 +92,11 @@ Liquidity Layer limits for the DEX, per token (GHO and USDC), mode with interest
 
 | Limit | Current (GHO / USDC) | New |
 | --- | --- | --- |
-| Base withdrawal | ~$11.85M / ~$11.76M | $7M |
+| Base withdrawal | ~$11.85M / ~$11.76M | $8M |
 | Base borrow | ~$23.98M / ~$23.67M | $7M |
-| Max borrow | ~$53.25M / ~$52.57M | $15M |
+| Max borrow | ~$53.25M / ~$52.57M | $14M |
 
-The new limits follow the Dex V1 sizing rule: base limits near half the cap, so that one 50% expansion covers a fully one-sided pool, and a max borrow ~25% above the borrow cap. Current usage stays below the new base limits (1.88M GHO and 5.17M USDC supplied, 4.84M GHO and 1.76M USDC borrowed). Share values ($2.264 per supply share, $2.304 per borrow share) and usage are from the Fluid API on 19 Dec 2026.
+Base limits sit at about half the caps, so one 50% expansion covers a fully one-sided pool, and the max borrow leaves ~$2M of headroom above the ~$12M borrow cap. Current usage stays below the new base limits (1.88M GHO and 5.17M USDC supplied, 4.84M GHO and 1.76M USDC borrowed). Share values ($2.264 per supply share, $2.304 per borrow share) and usage are from the Fluid API on 19 Dec 2026.
 
 ## Description
 

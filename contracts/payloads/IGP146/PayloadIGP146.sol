@@ -163,8 +163,8 @@ contract PayloadIGP146 is PayloadIGPPriceHelpers {
     }
 
     /// @notice Action 6: Reduce the GHO-USDC DEX (4) caps to ~$15M supply and
-    ///         ~$12M borrow, and its Liquidity Layer limits per token to $7M
-    ///         base withdrawal, $7M base borrow and $15M max borrow.
+    ///         ~$12M borrow, and its Liquidity Layer limits per token to $8M
+    ///         base withdrawal, $7M base borrow and $14M max borrow.
     function action6() internal isActionSkippable(6) {
         address dex_ = getDexAddress(GHO_USDC_DEX_ID);
 
@@ -178,9 +178,9 @@ contract PayloadIGP146 is PayloadIGPPriceHelpers {
                 tokenB: USDC_ADDRESS,
                 smartCollateral: true,
                 smartDebt: true,
-                baseWithdrawalLimitInUSD: 7_000_000,
+                baseWithdrawalLimitInUSD: 8_000_000,
                 baseBorrowLimitInUSD: 7_000_000,
-                maxBorrowLimitInUSD: 15_000_000
+                maxBorrowLimitInUSD: 14_000_000
             })
         );
     }
