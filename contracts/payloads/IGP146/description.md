@@ -1,29 +1,27 @@
-# Remove SOFID Team Multisig Auths, Set SOFID Launch Limits and Rate Curve, Restrict Dex V1 Shares and Reduce GHO-USDC Limits
+# Launch SOFID Protocols, Set the SOFID Rate Curve, Reduce and Max Restrict Dex V1 Caps
 
 ## Summary
 
-This proposal removes the Team Multisig auths on the SOFID-USDC DEX and the SOFID vaults 183 to 189 given in IGP-145, sets launch limits for the SOFID protocols ($11M per token on the SOFID-USDC DEX, $8M on fSOFID, $8M base withdrawal and SOFID borrow limits of up to $25M on vaults 183 to 189), reduces or max restricts supply and borrow shares on Dex V1s, sets the SOFID rate curve (4.5% at 85% and 6.5% at 93% utilization) and reduces the GHO-USDC DEX caps to ~$15M supply and ~$12M borrow with matching Liquidity Layer limits.
+This proposal sets launch limits for the SOFID protocols ($11M per token on the SOFID-USDC DEX, SOFID borrow limits of up to $25M and $8M base withdrawal on vaults 183 to 189, $8M on fSOFID), removes the Team Multisig auths on the DEX and those vaults given in IGP-145, and sets the SOFID rate curve (4.5% at 85% and 6.5% at 93% utilization). It also reduces Dex V1 caps, including GHO-USDC to ~$15M supply and ~$12M borrow and USDai-USDC to ~$5M supply with matching Liquidity Layer limits, and max restricts the supply or borrow side of Dex V1s that are winding down.
 
 ## Code Changes
 
-### Action 1: Remove Team Multisig DEX Auth on the SOFID-USDC DEX
+### Action 1: SOFID-USDC DEX Launch Limits and Team Multisig Auth Removal
 
-Removes the Team Multisig DEX auth on the SOFID-USDC DEX (DEX 51).
+- **DEX**: [0xd1DA69Ef7640eCadaE10c4983A747c15c957beEc](https://etherscan.io/address/0xd1DA69Ef7640eCadaE10c4983A747c15c957beEc) (SOFID-USDC, id 51)
 
-### Action 2: Remove Team Multisig Vault Auth on the SOFID Vaults
+Liquidity Layer limits per token (SOFID and USDC), mode with interest, expand 50% over 1h:
 
-Removes the Team Multisig vault auth on the SOFID vaults 183 to 189. The PST (190) and sUSDai (191) vaults are not launched yet and keep their IGP-145 dust limits and Team Multisig auth.
+| Side | Base withdrawal | Base borrow | Max borrow |
+| --- | --- | --- | --- |
+| Smart collateral | $11M | | |
+| Smart debt | | $11M | $11M |
 
-### Action 3: Launch Limits for the SOFID Protocols
+Then removes the Team Multisig DEX auth given in IGP-145. The Team Multisig sets the max supply shares on the DEX before this proposal executes.
 
-Liquidity Layer limits, mode with interest:
+### Action 2: SOFID Vault Launch Limits and Team Multisig Auth Removal
 
-| Protocol | Side | Token | Base withdrawal | Base borrow | Max borrow | Expansion |
-| --- | --- | --- | --- | --- | --- | --- |
-| SOFID-USDC DEX (51) | Smart collateral | SOFID, USDC | $11M each | | | 50% / 1h |
-| SOFID-USDC DEX (51) | Smart debt | SOFID, USDC | | $11M each | $11M each | 50% / 1h |
-| fSOFID | Supply | SOFID | $8M | | | 50% / 6h |
-| SOFID vaults 183 to 189 | Collateral / debt | see below / SOFID | $8M | see below | see below | 50% / 6h |
+Liquidity Layer limits for vaults 183 to 189, mode with interest, expand 50% over 6h: $8M base withdrawal of the collateral and per-vault SOFID borrow limits:
 
 | Vault | Collateral | SOFID base borrow | SOFID max borrow |
 | --- | --- | --- | --- |
@@ -35,9 +33,25 @@ Liquidity Layer limits, mode with interest:
 | 188 | XAUt | $5M | $10M |
 | 189 | PAXG | $4M | $4M |
 
-The Team Multisig sets the max supply shares on the DEX before Action 1 removes its DEX auth. Token amounts are sized at SOFID, USDC $1, ETH ~$1,570, wstETH ~$1,960, weETH ~$1,740, BTC ~$47,000, XAUt ~$3,640 and PAXG ~$3,630 (CoinGecko).
+Then removes the Team Multisig vault auth on vaults 183 to 189 given in IGP-145. The PST (190) and sUSDai (191) vaults are not launched yet and keep their IGP-145 dust limits and Team Multisig auth.
 
-### Action 4: Reduce or Max Restrict Max Supply and Borrow Shares on Dex V1s
+### Action 3: fSOFID Launch Limits
+
+- **fSOFID**: [0x471B375133f61577002A51E7c4C2479Dd27F771f](https://etherscan.io/address/0x471B375133f61577002A51E7c4C2479Dd27F771f)
+
+$8M base withdrawal, mode with interest, expand 50% over 6h.
+
+Token amounts in Actions 1 to 3 are sized at SOFID and USDC $1, ETH ~$1,570, wstETH ~$1,960, weETH ~$1,740, BTC ~$47,000, XAUt ~$3,640 and PAXG ~$3,630 (CoinGecko).
+
+### Action 4: SOFID Rate Curve
+
+Replaces SOFID's placeholder curve (20% at 50%, 40% at 80%, 100% at max) on the Liquidity Layer:
+
+| Utilization | 0% | 85% (kink 1) | 93% (kink 2) | 100% |
+| --- | --- | --- | --- | --- |
+| Borrow rate | 0% | 4.5% | 6.5% | 15% |
+
+### Action 5: Reduce Dex V1 Caps
 
 Reduced caps:
 
@@ -63,35 +77,7 @@ Smart-lending-only DEXes (no vault uses them), supply capped at ~$300k each:
 | 42 | srUSDe-USDe | 4.8M (~$10.2M) | 243 (~$500) | 140k (~$296k) |
 | 49 | USDat-USDC | 4.8M (~$9.7M) | 89 (~$180) | 150k (~$303k) |
 
-Max restricted to `1` wei:
-
-| DEX | Pair | Side | Current max | Outstanding |
-| --- | --- | --- | --- | --- |
-| 10 | FLUID-ETH (old pool, already paused) | Supply | 1.955M | 8.2 |
-| 12 | USDC-ETH | Supply | 500k | 844k (~$0.7M) |
-| 12 | USDC-ETH | Borrow | 500k | 122k (~$0.3M) |
-| 16 | eBTC-cbBTC | Supply | 88 | 25.0 (~$2.2M) |
-| 17 | LBTC-cbBTC | Supply | 160 | 5.0 (~$0.5M) |
-| 30 | WBTC-LBTC | Supply | 88 | 10.3 (~$0.9M) |
-| 36 | USDe-USDtb | Supply | 12M | 43.8k (~$0.1M) |
-| 37 | GHO-USDe | Supply | 10M | 177 |
-| 39 | syrupUSDC-USDC | Supply | 10M | 225.3k (~$0.5M) |
-| 40 | syrupUSDT-USDT | Supply | 10M | 49.5 |
-| 34 | USDC-USDT (concentrated) | Borrow | 5M | 89 |
-
-Shares are 18-decimal. Values are from on-chain DEX storage at block 26657742 and Fluid API share prices on 18 Dec 2026. Where the new max is below outstanding (wstETH-ETH, ETH-osETH and the max restricted DEXes), new supply or borrow is blocked until shares fall under the cap. Existing LPs can still withdraw and debt can still be repaid.
-
-To be defined: USDC-USDT (2) and GHO-sUSDe (33). GHO-sUSDe backs a vault with a live Merkl GHO campaign until 7 Jan 2027. GHO-USDC (4) is covered in Action 6.
-
-### Action 5: SOFID Rate Curve
-
-Replaces SOFID's placeholder curve (20% at 50%, 40% at 80%, 100% at max) on the Liquidity Layer:
-
-| Utilization | 0% | 85% (kink 1) | 93% (kink 2) | 100% |
-| --- | --- | --- | --- | --- |
-| Borrow rate | 0% | 4.5% | 6.5% | 15% |
-
-### Action 6: Reduce GHO-USDC DEX Caps and Liquidity Layer Limits
+#### GHO-USDC DEX (4): Caps and Liquidity Layer Limits
 
 - **DEX**: [0xdE632C3a214D5f14C1d8ddF0b92F8BCd188fee45](https://etherscan.io/address/0xdE632C3a214D5f14C1d8ddF0b92F8BCd188fee45) (GHO-USDC, id 4)
 
@@ -110,10 +96,43 @@ Liquidity Layer limits for the DEX, per token (GHO and USDC), mode with interest
 
 Base limits sit at about half the caps, so one 50% expansion covers a fully one-sided pool, and the max borrow leaves ~$2M of headroom above the ~$12M borrow cap. Current usage stays below the new base limits (1.88M GHO and 5.17M USDC supplied, 4.84M GHO and 1.76M USDC borrowed). Share values ($2.264 per supply share, $2.304 per borrow share) and usage are from the Fluid API on 19 Dec 2026.
 
+#### USDai-USDC DEX (47): Cap and Liquidity Layer Limits
+
+- **DEX**: [0x4653583Be64eB008d7F34cc6023A81C5033e6f70](https://etherscan.io/address/0x4653583Be64eB008d7F34cc6023A81C5033e6f70) (USDai-USDC, id 47, smart collateral only)
+
+| Parameter | Current | Outstanding | New |
+| --- | --- | --- | --- |
+| Max supply shares | 4.8M (~$9.8M) | 25 (~$51) | 2.45M (~$5.0M) |
+| Liquidity Layer base withdrawal, per token (USDai, USDC) | ~$5.0M / ~$5.1M | | $2.5M |
+
+The base withdrawal sits at half the cap, so one 50% expansion covers a fully one-sided pool. Expansion stays at 50% over 1h. Share value ($2.046 per supply share) is from the Fluid API on 19 Dec 2026.
+
+To be defined: USDC-USDT (2) and GHO-sUSDe (33). GHO-sUSDe backs a vault with a live Merkl GHO campaign until 7 Jan 2027.
+
+### Action 6: Max Restrict Dex V1s
+
+Max supply or borrow shares set to `1` wei:
+
+| DEX | Pair | Side | Current max | Outstanding |
+| --- | --- | --- | --- | --- |
+| 10 | FLUID-ETH (old pool, already paused) | Supply | 1.955M | 8.2 |
+| 12 | USDC-ETH | Supply | 500k | 844k (~$0.7M) |
+| 12 | USDC-ETH | Borrow | 500k | 122k (~$0.3M) |
+| 16 | eBTC-cbBTC | Supply | 88 | 25.0 (~$2.2M) |
+| 17 | LBTC-cbBTC | Supply | 160 | 5.0 (~$0.5M) |
+| 30 | WBTC-LBTC | Supply | 88 | 10.3 (~$0.9M) |
+| 36 | USDe-USDtb | Supply | 12M | 43.8k (~$0.1M) |
+| 37 | GHO-USDe | Supply | 10M | 177 |
+| 39 | syrupUSDC-USDC | Supply | 10M | 225.3k (~$0.5M) |
+| 40 | syrupUSDT-USDT | Supply | 10M | 49.5 |
+| 34 | USDC-USDT (concentrated) | Borrow | 5M | 89 |
+
+Shares are 18-decimal. Values are from on-chain DEX storage at block 26657742 and Fluid API share prices on 18 Dec 2026. Where the new max is below outstanding (wstETH-ETH, ETH-osETH and the max restricted DEXes), new supply or borrow is blocked until shares fall under the cap. Existing LPs can still withdraw and debt can still be repaid.
+
 ## Description
 
 TODO
 
 ## Conclusion
 
-IGP-146 removes the Team Multisig auths on the SOFID-USDC DEX and the SOFID vaults 183 to 189, sets launch limits for the SOFID protocols, reduces or max restricts Dex V1 shares, sets the SOFID rate curve and reduces the GHO-USDC DEX caps and Liquidity Layer limits.
+IGP-146 launches the SOFID-USDC DEX, the SOFID vaults 183 to 189 and fSOFID with their launch limits, removes the Team Multisig auths on the DEX and those vaults, sets the SOFID rate curve, reduces Dex V1 caps with matching Liquidity Layer limits on GHO-USDC and USDai-USDC, and max restricts Dex V1s that are winding down.

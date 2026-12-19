@@ -6,18 +6,17 @@ import {PayloadIGPPriceHelpers} from "../common/pricehelpers.sol";
 import {IFluidDex} from "../common/interfaces/IFluidDex.sol";
 import {AdminModuleStructs as FluidLiquidityAdminStructs} from "../common/interfaces/IFluidLiquidity.sol";
 
-/// @notice IGP146: removal of the Team Multisig auths on the SOFID-USDC DEX
-///         and the SOFID vaults given in IGP-145, SOFID launch limits, and
-///         reduced or max restricted supply and borrow shares on Dex V1s,
-///         the SOFID rate curve, and reduced GHO-USDC DEX caps and Liquidity
-///         Layer limits.
+/// @notice IGP146: SOFID launch limits for the SOFID-USDC DEX, vaults 183 to
+///         189 and fSOFID, with removal of the Team Multisig auths given in
+///         IGP-145, the SOFID rate curve, reduced Dex V1 caps (with Liquidity Layer
+///         limits for GHO-USDC and USDai-USDC), and max restricted Dex V1s.
 contract PayloadIGP146 is PayloadIGPPriceHelpers {
     uint256 public constant PROPOSAL_ID = 146;
 
     uint256 public constant SOFID_USDC_DEX_ID = 51;
     uint256 public constant GHO_USDC_DEX_ID = 4;
+    uint256 public constant USDAI_USDC_DEX_ID = 47;
 
-    // --- Action 3 ---
     uint256 public constant SOFID_DEX_LIMIT_USD = 11_000_000; // $11M
     uint256 public constant SOFID_FTOKEN_BASE_WITHDRAWAL_USD = 8_000_000; // $8M
     uint256 public constant SOFID_VAULT_BASE_WITHDRAWAL_USD = 8_000_000; // $8M
@@ -25,22 +24,22 @@ contract PayloadIGP146 is PayloadIGPPriceHelpers {
     function execute() public virtual override {
         super.execute();
 
-        // Action 1: Remove Team Multisig DEX auth on the SOFID-USDC DEX.
+        // Action 1: SOFID-USDC DEX launch limits and removal of the Team Multisig DEX auth.
         action1();
 
-        // Action 2: Remove Team Multisig vault auth on the SOFID vaults (vaults 183 to 189).
+        // Action 2: SOFID vault launch limits and removal of the Team Multisig vault auth (vaults 183 to 189).
         action2();
 
-        // Action 3: Launch limits for the SOFID protocols.
+        // Action 3: fSOFID launch limits.
         action3();
 
-        // Action 4: Reduce or max restrict max supply and borrow shares on Dex V1s.
+        // Action 4: SOFID rate curve on the Liquidity Layer.
         action4();
 
-        // Action 5: SOFID rate curve on the Liquidity Layer.
+        // Action 5: Reduce Dex V1 caps, with Liquidity Layer limits for GHO-USDC and USDai-USDC.
         action5();
 
-        // Action 6: Reduce GHO-USDC DEX caps and Liquidity Layer limits.
+        // Action 6: Max restrict Dex V1s.
         action6();
     }
 
@@ -56,34 +55,15 @@ contract PayloadIGP146 is PayloadIGPPriceHelpers {
      * |__________________________________
      */
 
-    /// @notice Action 1: Remove Team Multisig DEX auth on the SOFID-USDC DEX.
+    /// @notice Action 1: SOFID-USDC DEX launch limits ($11M base withdrawal,
+    ///         $11M base and max borrow per token) and removal of the Team
+    ///         Multisig DEX auth given in IGP-145.
     function action1() internal isActionSkippable(1) {
-        DEX_FACTORY.setDexAuth(getDexAddress(SOFID_USDC_DEX_ID), TEAM_MULTISIG, false);
-    }
+        address dex_ = getDexAddress(SOFID_USDC_DEX_ID);
 
-    /// @notice Action 2: Remove Team Multisig vault auth on the SOFID vaults (vaults 183 to 189).
-    ///         The PST (190) and sUSDai (191) vaults stay at dust limits with
-    ///         Team Multisig auth until they launch.
-    function action2() internal isActionSkippable(2) {
-        for (uint256 vaultId_ = 183; vaultId_ <= 189; ++vaultId_) {
-            VAULT_FACTORY_WRAPPER_OWNER.setVaultAuth(getVaultAddress(vaultId_), TEAM_MULTISIG, false);
-        }
-    }
-
-    /// @notice Action 3: Launch limits for the SOFID protocols.
-    ///         - SOFID-USDC DEX: $11M base withdrawal per token, $11M base and
-    ///           max borrow per token
-    ///         - fSOFID: $8M base withdrawal
-    ///         - SOFID vaults 183 to 189: $8M base withdrawal of the collateral,
-    ///           SOFID borrow per vault:
-    ///           ETH, cbBTC, wstETH: $8M base / $25M max
-    ///           weETH: $8M base / $12M max
-    ///           PAXG: $4M base / $4M max
-    ///           WBTC, XAUt: $5M base / $10M max
-    function action3() internal isActionSkippable(3) {
         setDexLimits(
             DexConfig({
-                dex: getDexAddress(SOFID_USDC_DEX_ID),
+                dex: dex_,
                 tokenA: SOFID_ADDRESS,
                 tokenB: USDC_ADDRESS,
                 smartCollateral: true,
@@ -94,6 +74,34 @@ contract PayloadIGP146 is PayloadIGPPriceHelpers {
             })
         );
 
+        DEX_FACTORY.setDexAuth(dex_, TEAM_MULTISIG, false);
+    }
+
+    /// @notice Action 2: SOFID vault launch limits and removal of the Team
+    ///         Multisig vault auth given in IGP-145 (vaults 183 to 189).
+    ///         $8M base withdrawal of the collateral; SOFID borrow per vault:
+    ///         ETH, cbBTC, wstETH: $8M base / $25M max
+    ///         weETH: $8M base / $12M max
+    ///         PAXG: $4M base / $4M max
+    ///         WBTC, XAUt: $5M base / $10M max
+    ///         The PST (190) and sUSDai (191) vaults stay at dust limits with
+    ///         Team Multisig auth until they launch.
+    function action2() internal isActionSkippable(2) {
+        _setSofidVaultLimitsUSD(183, ETH_ADDRESS, 8_000_000, 25_000_000);
+        _setSofidVaultLimitsUSD(184, WBTC_ADDRESS, 5_000_000, 10_000_000);
+        _setSofidVaultLimitsUSD(185, cbBTC_ADDRESS, 8_000_000, 25_000_000);
+        _setSofidVaultLimitsUSD(186, wstETH_ADDRESS, 8_000_000, 25_000_000);
+        _setSofidVaultLimitsUSD(187, weETH_ADDRESS, 8_000_000, 12_000_000);
+        _setSofidVaultLimitsUSD(188, XAUT_ADDRESS, 5_000_000, 10_000_000);
+        _setSofidVaultLimitsUSD(189, PAXG_ADDRESS, 4_000_000, 4_000_000);
+
+        for (uint256 vaultId_ = 183; vaultId_ <= 189; ++vaultId_) {
+            VAULT_FACTORY_WRAPPER_OWNER.setVaultAuth(getVaultAddress(vaultId_), TEAM_MULTISIG, false);
+        }
+    }
+
+    /// @notice Action 3: fSOFID launch limits ($8M base withdrawal).
+    function action3() internal isActionSkippable(3) {
         setSupplyProtocolLimits(
             SupplyProtocolConfig({
                 protocol: getFTokenAddress(SOFID_ADDRESS),
@@ -103,19 +111,28 @@ contract PayloadIGP146 is PayloadIGPPriceHelpers {
                 baseWithdrawalLimitInUSD: SOFID_FTOKEN_BASE_WITHDRAWAL_USD
             })
         );
-
-        _setSofidVaultLimitsUSD(183, ETH_ADDRESS, 8_000_000, 25_000_000);
-        _setSofidVaultLimitsUSD(184, WBTC_ADDRESS, 5_000_000, 10_000_000);
-        _setSofidVaultLimitsUSD(185, cbBTC_ADDRESS, 8_000_000, 25_000_000);
-        _setSofidVaultLimitsUSD(186, wstETH_ADDRESS, 8_000_000, 25_000_000);
-        _setSofidVaultLimitsUSD(187, weETH_ADDRESS, 8_000_000, 12_000_000);
-        _setSofidVaultLimitsUSD(188, XAUT_ADDRESS, 5_000_000, 10_000_000);
-        _setSofidVaultLimitsUSD(189, PAXG_ADDRESS, 4_000_000, 4_000_000);
     }
 
-    /// @notice Action 4: Reduce max supply and borrow shares on Dex V1s, and
-    ///         max restrict the supply or borrow side on others.
+    /// @notice Action 4: SOFID rate curve: 0% at 0, 4.5% at the 85% kink,
+    ///         6.5% at the 93% kink, 15% at 100% utilization.
     function action4() internal isActionSkippable(4) {
+        FluidLiquidityAdminStructs.RateDataV2Params[]
+            memory params_ = new FluidLiquidityAdminStructs.RateDataV2Params[](1);
+        params_[0] = FluidLiquidityAdminStructs.RateDataV2Params({
+            token: SOFID_ADDRESS,
+            kink1: 85 * 1e2,
+            kink2: 93 * 1e2,
+            rateAtUtilizationZero: 0,
+            rateAtUtilizationKink1: 4.5 * 1e2,
+            rateAtUtilizationKink2: 6.5 * 1e2,
+            rateAtUtilizationMax: 15 * 1e2
+        });
+        LIQUIDITY.updateRateDataV2s(params_);
+    }
+
+    /// @notice Action 5: Reduce max supply and borrow shares on Dex V1s. GHO-USDC
+    ///         and USDai-USDC also get matching Liquidity Layer limits.
+    function action5() internal isActionSkippable(5) {
         // wstETH-ETH: -20% on both sides, short on ETH liquidity.
         IFluidDex(getDexAddress(1)).updateMaxSupplyShares(7_200 * 1e18);
         IFluidDex(getDexAddress(1)).updateMaxBorrowShares(6_480 * 1e18);
@@ -138,6 +155,46 @@ contract PayloadIGP146 is PayloadIGPPriceHelpers {
         IFluidDex(getDexAddress(42)).updateMaxSupplyShares(140_000 * 1e18); // srUSDe-USDe
         IFluidDex(getDexAddress(49)).updateMaxSupplyShares(150_000 * 1e18); // USDat-USDC
 
+        // GHO-USDC: ~$15M supply / ~$12M borrow; per token $8M base withdrawal,
+        // $7M base borrow, $14M max borrow.
+        address ghoUsdcDex_ = getDexAddress(GHO_USDC_DEX_ID);
+        IFluidDex(ghoUsdcDex_).updateMaxSupplyShares(6_600_000 * 1e18);
+        IFluidDex(ghoUsdcDex_).updateMaxBorrowShares(5_200_000 * 1e18);
+        setDexLimits(
+            DexConfig({
+                dex: ghoUsdcDex_,
+                tokenA: GHO_ADDRESS,
+                tokenB: USDC_ADDRESS,
+                smartCollateral: true,
+                smartDebt: true,
+                baseWithdrawalLimitInUSD: 8_000_000,
+                baseBorrowLimitInUSD: 7_000_000,
+                maxBorrowLimitInUSD: 14_000_000
+            })
+        );
+
+        // USDai-USDC: ~$5M supply; per token $2.5M base withdrawal.
+        address usdaiUsdcDex_ = getDexAddress(USDAI_USDC_DEX_ID);
+        IFluidDex(usdaiUsdcDex_).updateMaxSupplyShares(2_450_000 * 1e18);
+        setDexLimits(
+            DexConfig({
+                dex: usdaiUsdcDex_,
+                tokenA: USDAI_ADDRESS,
+                tokenB: USDC_ADDRESS,
+                smartCollateral: true,
+                smartDebt: false,
+                baseWithdrawalLimitInUSD: 2_500_000,
+                baseBorrowLimitInUSD: 0,
+                maxBorrowLimitInUSD: 0
+            })
+        );
+
+        // TODO: USDC-USDT (2) and GHO-sUSDe (33) caps not decided yet;
+        //       GHO-sUSDe carries a live Merkl GHO campaign.
+    }
+
+    /// @notice Action 6: Max restrict the supply or borrow side of Dex V1s.
+    function action6() internal isActionSkippable(6) {
         // FLUID-ETH (old, paused), USDC-ETH, eBTC-cbBTC, LBTC-cbBTC, WBTC-LBTC,
         // USDe-USDtb, GHO-USDe, syrupUSDC-USDC, syrupUSDT-USDT
         uint256[9] memory supplyDexIds_ = [uint256(10), 12, 16, 17, 30, 36, 37, 39, 40];
@@ -148,49 +205,6 @@ contract PayloadIGP146 is PayloadIGPPriceHelpers {
         // USDC-ETH, USDC-USDT concentrated
         IFluidDex(getDexAddress(12)).updateMaxBorrowShares(1);
         IFluidDex(getDexAddress(34)).updateMaxBorrowShares(1);
-
-        // TODO: USDC-USDT (2) and GHO-sUSDe (33) caps not decided yet;
-        //       GHO-sUSDe carries a live Merkl GHO campaign.
-    }
-
-    /// @notice Action 5: SOFID rate curve: 0% at 0, 4.5% at the 85% kink,
-    ///         6.5% at the 93% kink, 15% at 100% utilization.
-    function action5() internal isActionSkippable(5) {
-        FluidLiquidityAdminStructs.RateDataV2Params[]
-            memory params_ = new FluidLiquidityAdminStructs.RateDataV2Params[](1);
-        params_[0] = FluidLiquidityAdminStructs.RateDataV2Params({
-            token: SOFID_ADDRESS,
-            kink1: 85 * 1e2,
-            kink2: 93 * 1e2,
-            rateAtUtilizationZero: 0,
-            rateAtUtilizationKink1: 4.5 * 1e2,
-            rateAtUtilizationKink2: 6.5 * 1e2,
-            rateAtUtilizationMax: 15 * 1e2
-        });
-        LIQUIDITY.updateRateDataV2s(params_);
-    }
-
-    /// @notice Action 6: Reduce the GHO-USDC DEX (4) caps to ~$15M supply and
-    ///         ~$12M borrow, and its Liquidity Layer limits per token to $8M
-    ///         base withdrawal, $7M base borrow and $14M max borrow.
-    function action6() internal isActionSkippable(6) {
-        address dex_ = getDexAddress(GHO_USDC_DEX_ID);
-
-        IFluidDex(dex_).updateMaxSupplyShares(6_600_000 * 1e18);
-        IFluidDex(dex_).updateMaxBorrowShares(5_200_000 * 1e18);
-
-        setDexLimits(
-            DexConfig({
-                dex: dex_,
-                tokenA: GHO_ADDRESS,
-                tokenB: USDC_ADDRESS,
-                smartCollateral: true,
-                smartDebt: true,
-                baseWithdrawalLimitInUSD: 8_000_000,
-                baseBorrowLimitInUSD: 7_000_000,
-                maxBorrowLimitInUSD: 14_000_000
-            })
-        );
     }
 
     /**
