@@ -188,16 +188,13 @@ contract PayloadIGP146 is PayloadIGPPriceHelpers {
                 maxBorrowLimitInUSD: 0
             })
         );
-
-        // TODO: USDC-USDT (2) and GHO-sUSDe (33) caps not decided yet;
-        //       GHO-sUSDe carries a live Merkl GHO campaign.
     }
 
     /// @notice Action 6: Max restrict the supply or borrow side of Dex V1s.
     function action6() internal isActionSkippable(6) {
         // FLUID-ETH (old, paused), USDC-ETH, eBTC-cbBTC, LBTC-cbBTC, WBTC-LBTC,
-        // USDe-USDtb, GHO-USDe, syrupUSDC-USDC, syrupUSDT-USDT
-        uint256[9] memory supplyDexIds_ = [uint256(10), 12, 16, 17, 30, 36, 37, 39, 40];
+        // USDe-USDtb, GHO-USDe, syrupUSDC-USDC, syrupUSDT-USDT, GHO-sUSDe
+        uint256[10] memory supplyDexIds_ = [uint256(10), 12, 16, 17, 30, 36, 37, 39, 40, 33];
         for (uint256 i = 0; i < supplyDexIds_.length; i++) {
             IFluidDex(getDexAddress(supplyDexIds_[i])).updateMaxSupplyShares(1);
         }

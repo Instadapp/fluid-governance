@@ -107,8 +107,6 @@ Base limits sit at about half the caps, so one 50% expansion covers a fully one-
 
 The base withdrawal sits at half the cap, so one 50% expansion covers a fully one-sided pool. Expansion stays at 50% over 1h. Share value ($2.046 per supply share) is from the Fluid API on 19 Dec 2026.
 
-To be defined: USDC-USDT (2) and GHO-sUSDe (33). GHO-sUSDe backs a vault with a live Merkl GHO campaign until 7 Jan 2027.
-
 ### Action 6: Max Restrict Dex V1s
 
 Max supply or borrow shares set to `1` wei:
@@ -125,9 +123,12 @@ Max supply or borrow shares set to `1` wei:
 | 37 | GHO-USDe | Supply | 10M | 177 |
 | 39 | syrupUSDC-USDC | Supply | 10M | 225.3k (~$0.5M) |
 | 40 | syrupUSDT-USDT | Supply | 10M | 49.5 |
+| 33 | GHO-sUSDe | Supply | 9.6M | 116.6k (~$0.26M) |
 | 34 | USDC-USDT (concentrated) | Borrow | 5M | 89 |
 
 Shares are 18-decimal. Values are from on-chain DEX storage at block 26657742 and Fluid API share prices on 18 Dec 2026. Where the new max is below outstanding (wstETH-ETH, ETH-osETH and the max restricted DEXes), new supply or borrow is blocked until shares fall under the cap. Existing LPs can still withdraw and debt can still be repaid.
+
+GHO-sUSDe (33) is the collateral of vault 125, so the vault takes no new collateral after this action. USDC-USDT (2) is left unchanged.
 
 ## Description
 
