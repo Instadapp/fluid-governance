@@ -66,9 +66,8 @@ async function initializeSofidDex(provider: JsonRpcProvider): Promise<void> {
   const flags = BigInt(await provider.getStorage(SOFID_USDC_DEX, 1));
   if ((flags & 1n) === 1n) return;
 
-  // tenderly_setErc20Balance rejects SOFID, so it is transferred from a holder.
+  // The Team Multisig already holds enough USDC for the seed.
   await send(provider, SOFID_HOLDER, SOFID, "transfer", [TEAM_MULTISIG, 10n * SOFID_DEX_SEED], "fund SOFID seed");
-  await provider.send("tenderly_setErc20Balance", [USDC, TEAM_MULTISIG, ethers.toBeHex(10n * SOFID_DEX_SEED)]);
   for (const token of [SOFID, USDC]) {
     await send(provider, TEAM_MULTISIG, token, "approve", [SOFID_USDC_DEX, ethers.MaxUint256], "approve DEX 51");
   }
