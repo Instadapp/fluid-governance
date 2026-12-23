@@ -4,8 +4,11 @@ pragma experimental ABIEncoderV2;
 
 import {PayloadIGPPriceHelpers} from "../common/pricehelpers.sol";
 import {IFluidDex, IFluidAdminDex} from "../common/interfaces/IFluidDex.sol";
+import {IFluidOracleV2} from "../common/interfaces/IFluidOracleV2.sol";
 
-/// @notice IGP147: Raise the SOFID supply-side limits to ~$50M.
+/// @notice IGP147: Raise the SOFID supply-side limits to ~$50M, widen the
+///         OracleV2 cbBTC deviation bound to 3% and widen the ranges of the
+///         LBTC DEXs.
 contract PayloadIGP147 is PayloadIGPPriceHelpers {
     uint256 public constant PROPOSAL_ID = 147;
 
@@ -14,11 +17,19 @@ contract PayloadIGP147 is PayloadIGPPriceHelpers {
     uint256 public constant SOFID_DEX_BASE_WITHDRAWAL_USD = 51_000_000; // $51M per token
     uint256 public constant SOFID_USDC_DEX_SHARES = 25_000_000 * 1e18; // ~$50M at ~$2 per share
 
+    uint24 public constant CBBTC_MAX_DEVIATION_BPS = 300; // 3%
+
     function execute() public virtual override {
         super.execute();
 
         // Action 1: Raise the fSOFID, SOFID-USDC DEX and SOFID-USDC smart lending limits.
         action1();
+
+        // Action 2: Widen the cbBTC deviation bound on OracleV2 from 2% to 3%.
+        action2();
+
+        // Action 3: Widen the ranges of the LBTC-cbBTC and WBTC-LBTC DEXs over 4 days.
+        action3();
     }
 
     function verifyProposal() public view override {}
@@ -72,6 +83,46 @@ contract PayloadIGP147 is PayloadIGPPriceHelpers {
             baseWithdrawalLimit: SOFID_USDC_DEX_SHARES
         });
         IFluidDex(dex_).updateUserSupplyConfigs(configs_);
+    }
+
+    /// @notice Action 2: Widen the cbBTC deviation bound on OracleV2 from 200
+    ///         to 300 bps on all four operate keys (eMode 0 and 2, collateral
+    ///         and debt).
+    /// @dev The Chainlink cbBTC/USD feed only prints on a 2% move and BTC/USD
+    ///      on 0.5%, so the two can sit more than 2% apart without a depeg.
+    function action2() internal isActionSkippable(2) {
+        uint256[2] memory eModes_ = [uint256(0), 2];
+        for (uint256 i = 0; i < eModes_.length; i++) {
+            for (uint8 isCollateral_ = 0; isCollateral_ <= 1; isCollateral_++) {
+                USD_ORACLE_V2.registerTransientOracleKey(
+                    IFluidOracleV2.OracleKey({
+                        token: cbBTC_ADDRESS,
+                        eMode: eModes_[i],
+                        isOperate: 1,
+                        isCollateral: isCollateral_
+                    })
+                );
+                USD_ORACLE_V2.enableDeviationCheck(CBBTC_MAX_DEVIATION_BPS);
+            }
+        }
+    }
+
+    /// @notice Action 3: Widen the ranges of the LBTC DEXs over 4 days.
+    /// @dev DEX 30 prices LBTC per WBTC, so its sides are mirrored. Reverts
+    ///      while a previous range shift is still active on either DEX.
+    function action3() internal isActionSkippable(3) {
+        // LBTC-cbBTC
+        IFluidDex(getDexAddress(17)).updateRangePercents(
+            0.01 * 1e4, // upper 0.01%
+            0.8 * 1e4, // lower 0.8%
+            4 days
+        );
+        // WBTC-LBTC
+        IFluidDex(getDexAddress(30)).updateRangePercents(
+            0.8 * 1e4, // upper 0.8%
+            0.01 * 1e4, // lower 0.01%
+            4 days
+        );
     }
 
     /**
