@@ -67,7 +67,7 @@ contract PayloadIGP147 is PayloadIGPPriceHelpers {
         IFluidAdminDex.UserSupplyConfig[] memory configs_ = new IFluidAdminDex.UserSupplyConfig[](1);
         configs_[0] = IFluidAdminDex.UserSupplyConfig({
             user: getSmartLendingAddress(SOFID_USDC_DEX_ID),
-            expandPercent: 35 * 1e2,
+            expandPercent: 50 * 1e2,
             expandDuration: 6 hours,
             baseWithdrawalLimit: SOFID_USDC_DEX_SHARES
         });
@@ -81,6 +81,7 @@ contract PayloadIGP147 is PayloadIGPPriceHelpers {
      */
 
     // --- BEGIN AUTO-GENERATED PRICES (scripts/verify/prepare-prices.ts) ---
+    // fetched: 2026-12-23T18:45:15.130Z, source: coingecko
     function STABLE_USD_PRICE() public pure override returns (uint256) { return 1 * 1e2; }
     // --- END AUTO-GENERATED PRICES ---
 }
