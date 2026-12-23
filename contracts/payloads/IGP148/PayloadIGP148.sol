@@ -4,10 +4,10 @@ pragma experimental ABIEncoderV2;
 
 import {PayloadIGPPriceHelpers} from "../common/pricehelpers.sol";
 
-/// @notice IGP147: DexV2 and Money Market launch limits, and the dust debt
+/// @notice IGP148: DexV2 and Money Market launch limits, and the dust debt
 ///         auth as a VaultFactory global auth.
-contract PayloadIGP147 is PayloadIGPPriceHelpers {
-    uint256 public constant PROPOSAL_ID = 147;
+contract PayloadIGP148 is PayloadIGPPriceHelpers {
+    uint256 public constant PROPOSAL_ID = 148;
 
     // --- Action 1 ---
     /// @dev DexV2 / Money Market proxies on Ethereum, the same addresses as

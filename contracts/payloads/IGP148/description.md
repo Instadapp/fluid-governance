@@ -48,4 +48,4 @@ TODO
 
 ## Conclusion
 
-IGP-147 sets $5M base withdrawal and borrow limits for ETH, USDC, USDT, WBTC, cbBTC and wstETH on the DexV2 and Money Market proxies, with borrow ceilings of $30M, $15M and $5M and a 50% / 6h expansion, and a $5M base withdrawal limit for FLUID on the DexV2 proxy. It also adds the dust debt auth as a global auth on the VaultFactory.
+IGP-148 sets $5M base withdrawal and borrow limits for ETH, USDC, USDT, WBTC, cbBTC and wstETH on the DexV2 and Money Market proxies, with borrow ceilings of $30M, $15M and $5M and a 50% / 6h expansion, and a $5M base withdrawal limit for FLUID on the DexV2 proxy. It also adds the dust debt auth as a global auth on the VaultFactory.
